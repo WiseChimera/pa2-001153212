@@ -1,1 +1,16 @@
 # PA2 - A Search Engine for the KSU Web
+## 0. Overview
+This project tasks us with building a search engine over a fixed crawl of the Kennesaw State University web: an inverted indexer, three ranking models, an interactive search interface, and an evaluation harness that scores each model against a set of queries with relevance judgments.
+
+## 1. Group Members
+Name: Darren Ni - netid: 001153212 - WiseChimera
+
+
+Name: Evan Horn - netid: 001146759 - EvanH0214
+
+
+## 2. Contributions
+
+
+## 3. Instructions
+
