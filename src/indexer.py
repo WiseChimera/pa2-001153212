@@ -19,14 +19,21 @@ nltk.download('averaged_perceptron_tagger_eng')
 # Find phone numbers, emails, acronyms
 
 # Path to access corpus
-index_path = Path(__file__).parent.parent/"artifacts"/"index.json"
+index_path = Path(__file__).parent.parent/"data"/"index.json"
 index_path.parent.mkdir(parents=True, exist_ok=True)
 
-corpus_path = Path(__file__).parent.parent/"corpus.jsonl"
+corpus_path = Path(__file__).parent.parent/"data"/"corpus.jsonl"
 corpus_path.parent.mkdir(parents=True, exist_ok=True)
 
 # Clear files from previous runs
 index_path.write_text("", encoding="utf-8")
+
+# Dump index to json file
+def dump_index_to_json(postings_list):
+    with index_path.open("w", encoding="utf-8") as index_file:
+        for term, postings in postings_list.items():
+            line = json.dumps({term: postings}, ensure_ascii=False, sort_keys=True)
+            index_file.write(line + "\n")
 
 # Identify stopwords - list adjustable as needed
 stop_words = set(stopwords.words('english'))
@@ -97,22 +104,18 @@ def add_to_postings_list(tokens, doc_id):
 
 
 # Testing code
-docs = [
-    "This is the first document, information stuff things number 673-425-6342 and email hi@gmail.com first first first first",
-    "Document two ran ran running run he him to UITS, kSU first hihihihihihi",
-    "THird docuyment and documents to test mispeling just in case even if it wont be relevant first"
-]
-for doc_id, doc in enumerate(docs):
-    tokens = tokenize_text(doc)
-    filtered_tokens = remove_boilerplate(tokens)
-    lemmatized_tokens = lemmatize_tokens(filtered_tokens)
-    term_dict = create_term_dictionary(lemmatized_tokens)
-    add_to_postings_list(lemmatized_tokens, doc_id)
 
-print("Postings List:", postings_list)
+# Open corpus file and process each document
+with corpus_path.open("r", encoding="utf-8") as corpus_file:
+    for line in(corpus_file):
+        doc = json.loads(line)
+        doc_id = doc["doc_id"]
+        text = doc.get("text", "")
+        tokens = tokenize_text(text)
+        filtered_tokens = remove_boilerplate(tokens)
+        lemmatized_tokens = lemmatize_tokens(filtered_tokens)
+        term_dict = create_term_dictionary(lemmatized_tokens)
+        add_to_postings_list(lemmatized_tokens, doc_id)
+        print(f"Processed document ID: {doc_id}")
 
-with index_path.open("w", encoding="utf-8") as index_file:
-    for term, postings in postings_list.items():
-        line = json.dumps({term: postings}, ensure_ascii=False)
-        index_file.write(line + "\n")
-  
+dump_index_to_json(postings_list)
