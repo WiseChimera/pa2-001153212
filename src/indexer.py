@@ -31,8 +31,8 @@ index_path.write_text("", encoding="utf-8")
 # Dump index to json file
 def dump_index_to_json(postings_list):
     with index_path.open("w", encoding="utf-8") as index_file:
-        for term, postings in postings_list.items():
-            line = json.dumps({term: postings}, ensure_ascii=False, sort_keys=True)
+        for term, postings in sorted(postings_list.items()):
+            line = json.dumps({term: postings}, ensure_ascii=False)
             index_file.write(line + "\n")
 
 # Identify stopwords - list adjustable as needed
