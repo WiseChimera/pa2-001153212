@@ -22,6 +22,9 @@ nltk.download('averaged_perceptron_tagger_eng')
 index_path = Path(__file__).parent.parent/"artifacts"/"index.json"
 index_path.parent.mkdir(parents=True, exist_ok=True)
 
+corpus_path = Path(__file__).parent.parent/"corpus.jsonl"
+corpus_path.parent.mkdir(parents=True, exist_ok=True)
+
 # Clear files from previous runs
 index_path.write_text("", encoding="utf-8")
 
@@ -67,8 +70,6 @@ def lemmatize_tokens(tokens):
     return lemmatized_tokens
 
 
-
-
 # Inverted Index
 
 # Term dictionary - non-boilerplate
@@ -110,6 +111,8 @@ for doc_id, doc in enumerate(docs):
 
 print("Postings List:", postings_list)
 
-with index_path.open("a", encoding="utf-8") as index_file:
-    index_file.write(json.dumps(postings_list, ensure_ascii=False))
+with index_path.open("w", encoding="utf-8") as index_file:
+    for term, postings in postings_list.items():
+        line = json.dumps({term: postings}, ensure_ascii=False)
+        index_file.write(line + "\n")
   
