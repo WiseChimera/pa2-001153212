@@ -1,16 +1,115 @@
+from pathlib import Path
+import json
+from collections import Counter
+import nltk
+from nltk.corpus import stopwords
+from nltk.tokenize import word_tokenize
+nltk.download('stopwords')
+nltk.download('punkt')
+from nltk.stem import WordNetLemmatizer
+nltk.download('wordnet')
+from nltk import pos_tag
+nltk.download('averaged_perceptron_tagger_eng')
+
 # Preprocess corpus and build inverted index
 
 
-# Preprocessing - use nltk
+# Preprocessing - use nltk, small amount temporarily
+# May need to adjust capitalization
+# Find phone numbers, emails, acronyms
 
-# normalize case
-# tokenize text
-# lemmetization/stemming
+# Path to access corpus
+index_path = Path(__file__).parent.parent/"artifacts"/"index.json"
+index_path.parent.mkdir(parents=True, exist_ok=True)
+
+# Clear files from previous runs
+index_path.write_text("", encoding="utf-8")
+
+# Identify stopwords - list adjustable as needed
+stop_words = set(stopwords.words('english'))
+# Add punctuation
+stop_words.update(",", ".", "!", "?", ";", ":", "-", "_", "(", ")", "[", "]", "{", "}", "'", '"', "...", "’", "“", "”")
+
+# Tokenize text 
+def tokenize_text(text):
+    tokens = word_tokenize(text.lower())
+    return tokens
+
 # Boilerplate removal
+def remove_boilerplate(tokens):
+    filtered_tokens = [token for token in tokens if token not in stop_words]
+    return filtered_tokens
+
+# lemmetization
+# Helper to map POS tags to WordNet format
+def get_wordnet_pos(tag):
+    if tag.startswith('J'):
+        return 'a' # adjective
+    elif tag.startswith('V'):
+        return 'v' # verb
+    elif tag.startswith('N'):
+        return 'n' # noun
+    elif tag.startswith('R'):
+        return 'r' # adverb
+    else:
+        return 'n'
+
+def lemmatize_tokens(tokens):
+    lemmatizer = WordNetLemmatizer()
+    lemmatized_tokens = []
+
+    for token in tokens:
+        pos = pos_tag([token])[0][1]
+        wordnet_pos = get_wordnet_pos(pos)
+        lemmatized_token = lemmatizer.lemmatize(token, pos=wordnet_pos)
+        lemmatized_tokens.append(lemmatized_token)
+
+    return lemmatized_tokens
+
 
 
 
 # Inverted Index
 
 # Term dictionary - non-boilerplate
+def create_term_dictionary(tokens):
+    term_dict = {}
+    for token in tokens:
+        if token not in term_dict:
+            term_dict[token] = len(term_dict) + 1  # Assign a unique ID starting from 1
+    return term_dict
+
 # Postings list - (doc_id, tf, [positions])
+postings_list = {}
+def add_to_postings_list(tokens, doc_id):
+    for position, token in enumerate(tokens):
+        if token not in postings_list:
+            postings_list[token] = []
+        # Check if the token already has an entry for this doc_id
+        existing_entry = next((entry for entry in postings_list[token] if entry[0] == doc_id), None)
+        if existing_entry:
+            existing_entry[1] += 1  # Increment term frequency
+            existing_entry[2].append(position)  # Append position
+        else:
+            postings_list[token].append([doc_id, 1, [position]])  # New entry: [doc_id, tf, [positions]]
+    return postings_list
+
+
+# Testing code
+docs = [
+    "This is the first document, information stuff things number 673-425-6342 and email hi@gmail.com first first first first",
+    "Document two ran ran running run he him to UITS, kSU first hihihihihihi",
+    "THird docuyment and documents to test mispeling just in case even if it wont be relevant first"
+]
+for doc_id, doc in enumerate(docs):
+    tokens = tokenize_text(doc)
+    filtered_tokens = remove_boilerplate(tokens)
+    lemmatized_tokens = lemmatize_tokens(filtered_tokens)
+    term_dict = create_term_dictionary(lemmatized_tokens)
+    add_to_postings_list(lemmatized_tokens, doc_id)
+
+print("Postings List:", postings_list)
+
+with index_path.open("a", encoding="utf-8") as index_file:
+    index_file.write(json.dumps(postings_list, ensure_ascii=False))
+  
