@@ -11,6 +11,7 @@ nltk.download('wordnet')
 from nltk import pos_tag
 nltk.download('averaged_perceptron_tagger_eng')
 import re
+import time
 
 # Preprocess corpus and build inverted index
 
@@ -51,8 +52,8 @@ def remove_boilerplate(tokens):
     # Remove stopwords and punctuation
     filtered_tokens = [token for token in tokens if token not in stop_words]
     # Remove non-alphanumeric tokens and tokens with special characters
-    patterns = [r'^[a-zA-Z0-9]+$']
-    filtered_tokens = [token for token in filtered_tokens if re.match(r'^[a-zA-Z0-9]*$', token)]
+    patterns = [r'^[a-zA-Z0-9]+$', r'^[a-zA-Z0-9]+-[a-zA-Z0-9]+$', r'^[a-zA-Z0-9]+-[a-zA-Z0-9]+-[a-zA-Z0-9]+$']  
+    filtered_tokens = [token for token in filtered_tokens if any(re.match(pattern, token) for pattern in patterns)]
     return filtered_tokens
 
 # lemmetization
@@ -111,6 +112,8 @@ def add_to_postings_list(tokens, doc_id):
 # Testing code
 
 # Open corpus file and process each document
+
+start_time = time.perf_counter()
 with corpus_path.open("r", encoding="utf-8") as corpus_file:
     for line in(corpus_file):
         doc = json.loads(line)
@@ -123,4 +126,14 @@ with corpus_path.open("r", encoding="utf-8") as corpus_file:
         add_to_postings_list(lemmatized_tokens, doc_id)
         print(f"Processed document ID: {doc_id}")
 
+elapsed = time.perf_counter() - start_time
+print(f"Indexing finished in {elapsed:.1f} seconds")
+
+print("Dumping index to json file")
 dump_index_to_json(postings_list)
+
+dict_length = 0
+for postings in postings_list.values():
+    dict_length += 1
+
+print("Dictionary length:", dict_length)
