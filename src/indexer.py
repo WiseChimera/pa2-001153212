@@ -10,6 +10,7 @@ from nltk.stem import WordNetLemmatizer
 nltk.download('wordnet')
 from nltk import pos_tag
 nltk.download('averaged_perceptron_tagger_eng')
+import re
 
 # Preprocess corpus and build inverted index
 
@@ -38,7 +39,7 @@ def dump_index_to_json(postings_list):
 # Identify stopwords - list adjustable as needed
 stop_words = set(stopwords.words('english'))
 # Add punctuation
-stop_words.update(",", ".", "!", "?", ";", ":", "-", "_", "(", ")", "[", "]", "{", "}", "'", '"', "...", "’", "“", "”")
+stop_words.update(",", ".", "!", "?", ";", ":", "-", "_", "(", ")", "[", "]", "{", "}", "'", '"', "...", "’", "“", "”", "#", "$", "''", "&", "%", "*", "+")
 
 # Tokenize text 
 def tokenize_text(text):
@@ -47,7 +48,11 @@ def tokenize_text(text):
 
 # Boilerplate removal
 def remove_boilerplate(tokens):
+    # Remove stopwords and punctuation
     filtered_tokens = [token for token in tokens if token not in stop_words]
+    # Remove non-alphanumeric tokens and tokens with special characters
+    patterns = [r'^[a-zA-Z0-9]+$']
+    filtered_tokens = [token for token in filtered_tokens if re.match(r'^[a-zA-Z0-9]*$', token)]
     return filtered_tokens
 
 # lemmetization
