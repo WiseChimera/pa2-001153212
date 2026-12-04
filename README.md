@@ -10,7 +10,16 @@ Name: Evan Horn - netid: 001146759 - EvanH0214
 
 
 ## 2. Contributions
+Darren Ni -
 
+Evan Horn - Corpus document preprocessing, Inverted index construction
 
 ## 3. Instructions
 
+
+
+## 4. Preprocessing decisions
+text of each document tokenized
+nltk stopword list used to remove boilerplate
+re used to remove tokens starting with non alphanumeric characters
+remaining tokens lemmatized

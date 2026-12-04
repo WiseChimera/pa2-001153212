@@ -39,8 +39,6 @@ def dump_index_to_json(postings_list):
 
 # Identify stopwords - list adjustable as needed
 stop_words = set(stopwords.words('english'))
-# Add punctuation
-stop_words.update(",", ".", "!", "?", ";", ":", "-", "_", "(", ")", "[", "]", "{", "}", "'", '"', "...", "’", "“", "”", "#", "$", "''", "&", "%", "*", "+")
 
 # Tokenize text 
 def tokenize_text(text):
