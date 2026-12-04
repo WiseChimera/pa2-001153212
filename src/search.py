@@ -15,6 +15,9 @@ from pathlib import Path
 topics_path = Path(__file__).parent.parent/"data"/"topics.jsonl"
 topics_path.parent.mkdir(parents=True, exist_ok=True)
 
+index_path = Path(__file__).parent.parent/"data"/"index.json"
+index_path.parent.mkdir(parents=True, exist_ok=True)
+
 # Query preprocessing
 
 # Identify stopwords - list adjustable as needed
