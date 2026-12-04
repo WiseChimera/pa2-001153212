@@ -8,6 +8,12 @@ from nltk.stem import WordNetLemmatizer
 nltk.download('wordnet')
 from nltk import pos_tag
 nltk.download('averaged_perceptron_tagger_eng')
+import json
+from pathlib import Path
+
+# Path for query
+topics_path = Path(__file__).parent.parent/"data"/"topics.jsonl"
+topics_path.parent.mkdir(parents=True, exist_ok=True)
 
 # Query preprocessing
 
@@ -53,6 +59,19 @@ def lemmatize_tokens(tokens):
         lemmatized_tokens.append(lemmatized_token)
 
     return lemmatized_tokens
+
+# Fetch queries and preprocess
+queries = []
+with topics_path.open("r", encoding="utf-8") as topics_file:
+    for line in topics_file:
+        topic = json.loads(line)
+        query_text = topic.get("query", "")
+        query_tokens = tokenize_text(query_text)
+        filtered_query_tokens = remove_boilerplate(query_tokens)
+        lemmatized_query_tokens = lemmatize_tokens(filtered_query_tokens)
+        queries.append(lemmatized_query_tokens)
+
+print(queries)
 
 # TF - IDF
 
