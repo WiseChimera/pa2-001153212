@@ -20,6 +20,7 @@ Evan Horn - Corpus document preprocessing, Inverted index construction
 
 ## 4. Preprocessing decisions
 text of each document tokenized
+all alphabetic characters converted to lower case
 nltk stopword list used to remove boilerplate
 re used to remove tokens starting with non alphanumeric characters
 remaining tokens lemmatized
