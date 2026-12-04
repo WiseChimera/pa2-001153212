@@ -1,16 +1,139 @@
+from pathlib import Path
+import json
+from collections import Counter
+import nltk
+from nltk.corpus import stopwords
+from nltk.tokenize import word_tokenize
+nltk.download('stopwords')
+nltk.download('punkt')
+from nltk.stem import WordNetLemmatizer
+nltk.download('wordnet')
+from nltk import pos_tag
+nltk.download('averaged_perceptron_tagger_eng')
+import re
+import time
+
 # Preprocess corpus and build inverted index
 
 
-# Preprocessing - use nltk
+# Preprocessing - use nltk, small amount temporarily
+# May need to adjust capitalization
+# Find phone numbers, emails, acronyms
 
-# normalize case
-# tokenize text
-# lemmetization/stemming
+# Path to access corpus
+index_path = Path(__file__).parent.parent/"data"/"index.json"
+index_path.parent.mkdir(parents=True, exist_ok=True)
+
+corpus_path = Path(__file__).parent.parent/"data"/"corpus.jsonl"
+corpus_path.parent.mkdir(parents=True, exist_ok=True)
+
+# Clear files from previous runs
+index_path.write_text("", encoding="utf-8")
+
+# Dump index to json file
+def dump_index_to_json(postings_list):
+    with index_path.open("w", encoding="utf-8") as index_file:
+        for term, postings in sorted(postings_list.items()):
+            line = json.dumps({term: postings}, ensure_ascii=False)
+            index_file.write(line + "\n")
+
+# Identify stopwords - list adjustable as needed
+stop_words = set(stopwords.words('english'))
+# Add punctuation
+stop_words.update(",", ".", "!", "?", ";", ":", "-", "_", "(", ")", "[", "]", "{", "}", "'", '"', "...", "’", "“", "”", "#", "$", "''", "&", "%", "*", "+")
+
+# Tokenize text 
+def tokenize_text(text):
+    tokens = word_tokenize(text.lower())
+    return tokens
+
 # Boilerplate removal
+def remove_boilerplate(tokens):
+    # Remove stopwords and punctuation
+    filtered_tokens = [token for token in tokens if token not in stop_words]
+    # Remove non-alphanumeric tokens and tokens with special characters
+    patterns = [r'^[a-zA-Z0-9]+$', r'^[a-zA-Z0-9]+-[a-zA-Z0-9]+$', r'^[a-zA-Z0-9]+-[a-zA-Z0-9]+-[a-zA-Z0-9]+$']  
+    filtered_tokens = [token for token in filtered_tokens if any(re.match(pattern, token) for pattern in patterns)]
+    return filtered_tokens
 
+# lemmetization
+# Helper to map POS tags to WordNet format
+def get_wordnet_pos(tag):
+    if tag.startswith('J'):
+        return 'a' # adjective
+    elif tag.startswith('V'):
+        return 'v' # verb
+    elif tag.startswith('N'):
+        return 'n' # noun
+    elif tag.startswith('R'):
+        return 'r' # adverb
+    else:
+        return 'n'
+
+def lemmatize_tokens(tokens):
+    lemmatizer = WordNetLemmatizer()
+    lemmatized_tokens = []
+
+    for token in tokens:
+        pos = pos_tag([token])[0][1]
+        wordnet_pos = get_wordnet_pos(pos)
+        lemmatized_token = lemmatizer.lemmatize(token, pos=wordnet_pos)
+        lemmatized_tokens.append(lemmatized_token)
+
+    return lemmatized_tokens
 
 
 # Inverted Index
 
 # Term dictionary - non-boilerplate
+def create_term_dictionary(tokens):
+    term_dict = {}
+    for token in tokens:
+        if token not in term_dict:
+            term_dict[token] = len(term_dict) + 1  # Assign a unique ID starting from 1
+    return term_dict
+
 # Postings list - (doc_id, tf, [positions])
+postings_list = {}
+def add_to_postings_list(tokens, doc_id):
+    for position, token in enumerate(tokens):
+        if token not in postings_list:
+            postings_list[token] = []
+        # Check if the token already has an entry for this doc_id
+        existing_entry = next((entry for entry in postings_list[token] if entry[0] == doc_id), None)
+        if existing_entry:
+            existing_entry[1] += 1  # Increment term frequency
+            existing_entry[2].append(position)  # Append position
+        else:
+            postings_list[token].append([doc_id, 1, [position]])  # New entry: [doc_id, tf, [positions]]
+    return postings_list
+
+
+# Testing code
+
+# Open corpus file and process each document
+
+start_time = time.perf_counter()
+with corpus_path.open("r", encoding="utf-8") as corpus_file:
+    for line in(corpus_file):
+        doc = json.loads(line)
+        doc_id = doc["doc_id"]
+        text = doc.get("text", "")
+        tokens = tokenize_text(text)
+        filtered_tokens = remove_boilerplate(tokens)
+        lemmatized_tokens = lemmatize_tokens(filtered_tokens)
+        term_dict = create_term_dictionary(lemmatized_tokens)
+        add_to_postings_list(lemmatized_tokens, doc_id)
+        print(f"Processed document ID: {doc_id}")
+
+elapsed = time.perf_counter() - start_time
+print(f"Indexing finished in {elapsed:.1f} seconds")
+
+print("Dumping index to json file")
+dump_index_to_json(postings_list)
+
+dict_length = 0
+for postings in postings_list.values():
+    dict_length += 1
+
+print("Dictionary length:", dict_length)
