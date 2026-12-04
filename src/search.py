@@ -68,11 +68,12 @@ queries = []
 with topics_path.open("r", encoding="utf-8") as topics_file:
     for line in topics_file:
         topic = json.loads(line)
+        query_id = topic.get("qid", "")
         query_text = topic.get("query", "")
         query_tokens = tokenize_text(query_text)
         filtered_query_tokens = remove_boilerplate(query_tokens)
         lemmatized_query_tokens = lemmatize_tokens(filtered_query_tokens)
-        queries.append(lemmatized_query_tokens)
+        queries.append((query_id, lemmatized_query_tokens))
 
 print(queries)
 
