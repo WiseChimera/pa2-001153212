@@ -1,0 +1,333 @@
+import nltk
+from nltk.corpus import stopwords
+from nltk.tokenize import word_tokenize
+nltk.download('stopwords')
+import re
+nltk.download('punkt')
+from nltk.stem import WordNetLemmatizer
+nltk.download('wordnet')
+from nltk import pos_tag
+nltk.download('averaged_perceptron_tagger_eng')
+import json
+from pathlib import Path
+import math
+from collections import Counter
+
+# Path for query
+topics_path = Path(__file__).parent.parent/"data"/"topics.jsonl"
+topics_path.parent.mkdir(parents=True, exist_ok=True)
+
+index_path = Path(__file__).parent.parent/"data"/"index.json"
+index_path.parent.mkdir(parents=True, exist_ok=True)
+
+stats_path = Path(__file__).parent.parent/"artifacts"/"index_stats.json"
+stats_path.parent.mkdir(parents=True, exist_ok=True)
+
+query_path = Path(__file__).parent.parent/"data"/"queries.json"
+query_path.parent.mkdir(parents=True, exist_ok=True)
+
+# Dump queries to JSON file
+def dump_queries(queries):
+    with query_path.open("w", encoding="utf-8") as query_file:
+        for query in queries:
+            line = json.dumps(query, ensure_ascii=False)
+            query_file.write(line + "\n")
+
+
+# Query preprocessing
+
+# Identify stopwords - list adjustable as needed
+stop_words = set(stopwords.words('english'))
+
+# Tokenize text 
+def tokenize_text(text):
+    tokens = word_tokenize(text.lower())
+    return tokens
+
+# Boilerplate removal
+def remove_boilerplate(tokens):
+    # Remove stopwords and punctuation
+    filtered_tokens = [token for token in tokens if token not in stop_words]
+    # Remove non-alphanumeric tokens and tokens with special characters
+    patterns = [r'^[a-zA-Z0-9]+$', r'^[a-zA-Z0-9]+-[a-zA-Z0-9]+$', r'^[a-zA-Z0-9]+-[a-zA-Z0-9]+-[a-zA-Z0-9]+$']  
+    filtered_tokens = [token for token in filtered_tokens if any(re.match(pattern, token) for pattern in patterns)]
+    return filtered_tokens
+
+# lemmetization
+# Helper to map POS tags to WordNet format
+def get_wordnet_pos(tag):
+    if tag.startswith('J'):
+        return 'a' # adjective
+    elif tag.startswith('V'):
+        return 'v' # verb
+    elif tag.startswith('N'):
+        return 'n' # noun
+    elif tag.startswith('R'):
+        return 'r' # adverb
+    else:
+        return 'n'
+
+def lemmatize_tokens(tokens):
+    lemmatizer = WordNetLemmatizer()
+    lemmatized_tokens = []
+
+    for token in tokens:
+        pos = pos_tag([token])[0][1]
+        wordnet_pos = get_wordnet_pos(pos)
+        lemmatized_token = lemmatizer.lemmatize(token, pos=wordnet_pos)
+        lemmatized_tokens.append(lemmatized_token)
+
+    return lemmatized_tokens
+
+# Fetch queries and preprocess
+def query_preprocessing():
+    queries = []
+    with topics_path.open("r", encoding="utf-8") as topics_file:
+        for line in topics_file:
+            topic = json.loads(line)
+            query_id = topic.get("qid", "")
+            query_text = topic.get("query", "")
+            query_tokens = tokenize_text(query_text)
+            filtered_query_tokens = remove_boilerplate(query_tokens)
+            lemmatized_query_tokens = lemmatize_tokens(filtered_query_tokens)
+            queries.append((query_id, lemmatized_query_tokens))
+    print("Dumping queries to json file")
+    dump_queries(queries)
+
+# Fetch queries
+def fetch_queries():
+    queries = []
+    with query_path.open("r", encoding="utf-8") as query_file:
+        for line in query_file:
+            query = json.loads(line)
+            queries.append(query)
+    return queries
+
+# Loads inverted index
+def load_index():
+    postings_list = {}
+    with index_path.open("r", encoding="utf-8") as index_file:
+        for line in index_file:
+            entry = json.loads(line)
+            term = next(iter(entry))
+            postings = entry[term]
+            postings_list[term] = postings
+    return postings_list
+
+def load_stats():
+    with stats_path.open("r", encoding="utf-8") as stats_file:
+        record = json.load(stats_file)
+        num_docs = (record["num_docs"])
+        num_terms = (record["num_terms"])
+        num_postings = (record["num_postings"])
+        total_tokens = (record["total_tokens"])
+        avgdl = (record["avgdl"])
+
+    return num_docs, num_terms, num_postings, total_tokens, avgdl
+print("Loading inverted index")
+postings_list = load_index()
+print(f"Loaded {len(postings_list)} terms.")
+
+print("Loading queries")
+queries = fetch_queries()
+print(f"Loaded {len(queries)} queries.")
+
+print("Loading stats")
+num_docs, num_terms, num_postings, total_tokens, avgdl = load_stats()
+print(f"Loaded stats")
+
+# TF - IDF -- lnc.ltc
+def tf_idf(query_tokens):
+
+    # Document side
+
+    # comput document vectors
+    doc_vectors = {}
+    for term, postings in postings_list.items():
+        for doc_id, tf, positions in postings:
+            if doc_id not in doc_vectors:
+                doc_vectors[doc_id] = {}
+            doc_vectors[doc_id][term] = 1 + math.log10(tf)
+
+    # normalize
+    for doc_id in doc_vectors:
+        norm = math.sqrt(
+            sum(weight ** 2 for weight in doc_vectors[doc_id].values()))
+        if norm > 0:
+            for term in doc_vectors[doc_id]:
+                doc_vectors[doc_id][term] /= norm
+
+    # Query side 
+
+    # tf and df weights
+    query_tf = Counter(query_tokens)
+    query_weights = {}
+    for term, tf_q in query_tf.items():
+        if term not in postings_list:
+            continue
+        df = len(postings_list[term])
+        idf = math.log10(1965 / df)
+        query_weights[term] = ((1 + math.log10(tf_q)) * idf)
+
+    # Normalize
+    norm = math.sqrt(sum(weight**2 for weight in query_weights.values()))
+    if norm > 0:
+        for term in query_weights:
+            query_weights[term] /= norm
+
+    candidate_docs = set()
+    for term in query_weights:
+        if term in postings_list:
+            for doc_id, tf, positions in postings_list[term]:
+                candidate_docs.add(doc_id)
+    
+    # comparison / ranking
+    scores = {}
+    for doc_id in candidate_docs:
+        score = 0
+        for term in query_weights:
+            q_weight = query_weights[term]
+            d_weight = doc_vectors[doc_id].get(term, 0)
+            score += q_weight * d_weight
+
+        scores[doc_id] = score
+
+    return scores
+
+# Test tf-idf
+query_id, query_tokens = queries[0]
+
+scores = tf_idf(query_tokens)
+ranked_results = sorted(scores.items(), key=lambda x: x[1], reverse=True)
+
+print(f"\nQuery ID: {query_id}")
+print(f"Query tokens: {query_tokens}")
+print("\nTop 5 TF-IDF results:")
+
+for doc_id, score in ranked_results[:5]:
+    print(f"Document: {doc_id} | TF-IDF Score: {score:.4f}")
+
+# BM25
+
+# calculates doc length, df, N, avgdl for bm25
+doc_lengths = {}
+for term, postings in postings_list.items():
+    for doc_id, tf, positions in postings:
+        if doc_id not in doc_lengths:
+            doc_lengths[doc_id] = 0
+        doc_lengths[doc_id] += tf
+
+df = {}
+for term, postings in postings_list.items():
+    df[term] = len(postings)
+
+N_bm25 = len(doc_lengths)
+avgdl = sum(doc_lengths.values()) /N_bm25
+
+def bm25(query_tokens, k1=1.2, b=0.75):
+    scores = {}
+
+    # Count query term frequencies
+    query_tf = Counter(query_tokens)
+
+    # loops through query terms
+    for term, qtf in query_tf.items():
+        # skips terms not in df
+        if term not in df:
+            continue
+        # Calculate IDF
+        idf = math.log((N_bm25 - df[term] + 0.5) / (df[term] + 0.5))
+
+        # Retrieve postings for the term
+        postings = postings_list.get(term, [])
+
+        # calculates the last bm25 terms for tf normalization
+        for doc_id, tf, positions in postings:
+            doc_length = doc_lengths[doc_id]
+            bm25_numerator = (k1 + 1) * tf
+            bm25_denominator = k1 * (1 - b + b * (doc_length / avgdl)) + tf
+
+            term_score = qtf * idf * (bm25_numerator / bm25_denominator)
+
+            if doc_id not in scores:
+                scores[doc_id] = 0
+
+            # Add term score to document score
+            scores[doc_id] += term_score
+    return scores
+
+# Test BM25 
+query_id, query_tokens = queries[0]
+
+scores = bm25(query_tokens)
+
+# Sort documents by descending bm25 score for top 5
+ranked_results = sorted(scores.items(), key=lambda x: x[1], reverse=True)
+
+print(f"\nQuery ID: {query_id}")
+print(f"Query tokens: {query_tokens}")
+print("\nTop 5 BM25 results:")
+
+for doc_id, score in ranked_results[:5]:
+    print(f"Document: {doc_id} | BM25 Score: {score:.4f}")
+
+# Query Likelihood
+def query_likelihood(query_tokens, mu):
+    # Query term frequency (qtf)
+    qtf = Counter(query_tokens)
+
+    # Document term frequency (tf)
+    doc_tf = {}
+    for term, postings in postings_list.items():
+        doc_tf[term] = {}
+        for doc_id, tf, positions in postings:
+            doc_tf[term][doc_id] = tf
+
+    # Collection probability (P(t | C))
+    collection_probabilities = {}
+    C = total_tokens
+    for term in query_tokens:
+        cf = sum(doc_tf[term].values())
+        collection_probabilities[term] = cf / C
+
+    # Document length
+    doc_lengths = {}
+    for term, postings in postings_list.items():
+        for doc_id, tf, positions in postings:
+            if doc_id not in doc_lengths:
+                doc_lengths[doc_id] = 0
+            doc_lengths[doc_id] += tf
+
+    # Scores
+    candidate_docs = set()
+    for term in query_tokens:
+        if term in postings_list:
+            for doc_id, tf, positions in postings_list[term]:
+                candidate_docs.add(doc_id)
+
+    scores = {}
+    for doc_id in candidate_docs:
+        score = 0
+        doc_len = doc_lengths[doc_id]
+        for term, qtf_term in qtf.items():
+            tf_td = doc_tf.get(term, {}).get(doc_id, 0)
+            p_tc = collection_probabilities.get(term, 0)
+            score += qtf_term * math.log((tf_td + mu * p_tc) / (doc_len + mu))
+        scores[doc_id] = score
+
+    return scores
+
+# Test Query Likelihood
+query_id, query_tokens = queries[0]
+
+scores = query_likelihood(query_tokens, 2000)
+
+# Sort documents by descending bm25 score for top 5
+ranked_results = sorted(scores.items(), key=lambda x: x[1], reverse=True)
+
+print(f"\nQuery ID: {query_id}")
+print(f"Query tokens: {query_tokens}")
+print("\nTop 5 Query-Likelihood results:")
+
+for doc_id, score in ranked_results[:5]:
+    print(f"Document: {doc_id} | QL Score: {score:.4f}")
