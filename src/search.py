@@ -114,6 +114,16 @@ def load_index():
             postings_list[term] = postings
     return postings_list
 
+def load_stats():
+    with stats_path.open("r", encoding="utf-8") as stats_file:
+        record = json.load(stats_file)
+        num_docs = (record["num_docs"])
+        num_terms = (record["num_terms"])
+        num_postings = (record["num_postings"])
+        total_tokens = (record["total_tokens"])
+        avgdl = (record["avgdl"])
+
+    return num_docs, num_terms, num_postings, total_tokens, avgdl
 print("Loading inverted index")
 postings_list = load_index()
 print(f"Loaded {len(postings_list)} terms.")
@@ -121,6 +131,10 @@ print(f"Loaded {len(postings_list)} terms.")
 print("Loading queries")
 queries = fetch_queries()
 print(f"Loaded {len(queries)} queries.")
+
+print("Loading stats")
+num_docs, num_terms, num_postings, total_tokens, avgdl = load_stats()
+print(f"Loaded stats")
 
 # TF - IDF -- lnc.ltc
 def tf_idf(query_tokens):
@@ -160,10 +174,6 @@ def tf_idf(query_tokens):
     if norm > 0:
         for term in query_weights:
             query_weights[term] /= norm
-
-    print(query_weights)
-    print(len(postings_list["parking"]))
-    print(len(postings_list["permit"]))
 
     candidate_docs = set()
     for term in query_weights:
@@ -262,3 +272,62 @@ for doc_id, score in ranked_results[:5]:
     print(f"Document: {doc_id} | BM25 Score: {score:.4f}")
 
 # Query Likelihood
+def query_likelihood(query_tokens, mu):
+    # Query term frequency (qtf)
+    qtf = Counter(query_tokens)
+
+    # Document term frequency (tf)
+    doc_tf = {}
+    for term, postings in postings_list.items():
+        doc_tf[term] = {}
+        for doc_id, tf, positions in postings:
+            doc_tf[term][doc_id] = tf
+
+    # Collection probability (P(t | C))
+    collection_probabilities = {}
+    C = total_tokens
+    for term in query_tokens:
+        cf = sum(doc_tf[term].values())
+        collection_probabilities[term] = cf / C
+
+    # Document length
+    doc_lengths = {}
+    for term, postings in postings_list.items():
+        for doc_id, tf, positions in postings:
+            if doc_id not in doc_lengths:
+                doc_lengths[doc_id] = 0
+            doc_lengths[doc_id] += tf
+
+    # Scores
+    candidate_docs = set()
+    for term in query_tokens:
+        if term in postings_list:
+            for doc_id, tf, positions in postings_list[term]:
+                candidate_docs.add(doc_id)
+
+    scores = {}
+    for doc_id in candidate_docs:
+        score = 0
+        doc_len = doc_lengths[doc_id]
+        for term, qtf_term in qtf.items():
+            tf_td = doc_tf.get(term, {}).get(doc_id, 0)
+            p_tc = collection_probabilities.get(term, 0)
+            score += qtf_term * math.log((tf_td + mu * p_tc) / (doc_len + mu))
+        scores[doc_id] = score
+
+    return scores
+
+# Test Query Likelihood
+query_id, query_tokens = queries[0]
+
+scores = query_likelihood(query_tokens, 2000)
+
+# Sort documents by descending bm25 score for top 5
+ranked_results = sorted(scores.items(), key=lambda x: x[1], reverse=True)
+
+print(f"\nQuery ID: {query_id}")
+print(f"Query tokens: {query_tokens}")
+print("\nTop 5 Query-Likelihood results:")
+
+for doc_id, score in ranked_results[:5]:
+    print(f"Document: {doc_id} | QL Score: {score:.4f}")

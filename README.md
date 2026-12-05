@@ -10,9 +10,9 @@ Name: Evan Horn - netid: 001146759 - EvanH0214
 
 
 ## 2. Contributions
-Darren Ni -
+Darren Ni - BM25
 
-Evan Horn - Corpus document preprocessing, Inverted index construction
+Evan Horn - Corpus document preprocessing, Inverted index construction, TF-IDF, Query-Likelihood
 
 ## 3. Instructions
 
@@ -24,3 +24,6 @@ all alphabetic characters converted to lower case
 nltk stopword list used to remove boilerplate
 re used to remove tokens starting with non alphanumeric characters
 remaining tokens lemmatized
+
+## 5. TF_IDF
+The tf-idf model chosen is lnc.ltc
