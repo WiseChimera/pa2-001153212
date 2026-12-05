@@ -103,8 +103,6 @@ def fetch_queries():
             queries.append(query)
     return queries
 
-queries = fetch_queries()
-
 # Loads inverted index
 def load_index():
     postings_list = {}
@@ -120,9 +118,86 @@ print("Loading inverted index")
 postings_list = load_index()
 print(f"Loaded {len(postings_list)} terms.")
 
+print("Loading queries")
+queries = fetch_queries()
+print(f"Loaded {len(queries)} queries.")
+
 # TF - IDF -- lnc.ltc
+def tf_idf(query_tokens):
 
+    # Document side
 
+    # comput document vectors
+    doc_vectors = {}
+    for term, postings in postings_list.items():
+        for doc_id, tf, positions in postings:
+            if doc_id not in doc_vectors:
+                doc_vectors[doc_id] = {}
+            doc_vectors[doc_id][term] = 1 + math.log10(tf)
+
+    # normalize
+    for doc_id in doc_vectors:
+        norm = math.sqrt(
+            sum(weight ** 2 for weight in doc_vectors[doc_id].values()))
+        if norm > 0:
+            for term in doc_vectors[doc_id]:
+                doc_vectors[doc_id][term] /= norm
+
+    # Query side 
+
+    # tf and df weights
+    query_tf = Counter(query_tokens)
+    query_weights = {}
+    for term, tf_q in query_tf.items():
+        if term not in postings_list:
+            continue
+        df = len(postings_list[term])
+        idf = math.log10(1965 / df)
+        query_weights[term] = ((1 + math.log10(tf_q)) * idf)
+
+    # Normalize
+    norm = math.sqrt(sum(weight**2 for weight in query_weights.values()))
+    if norm > 0:
+        for term in query_weights:
+            query_weights[term] /= norm
+
+    print(query_weights)
+    print(len(postings_list["parking"]))
+    print(len(postings_list["permit"]))
+
+    candidate_docs = set()
+    for term in query_weights:
+        if term in postings_list:
+            for doc_id, tf, positions in postings_list[term]:
+                candidate_docs.add(doc_id)
+    
+    # comparison / ranking
+    scores = {}
+    for doc_id in candidate_docs:
+        score = 0
+        for term in query_weights:
+            q_weight = query_weights[term]
+            d_weight = doc_vectors[doc_id].get(term, 0)
+            score += q_weight * d_weight
+
+        scores[doc_id] = score
+
+    return scores
+
+# Test tf-idf
+query_id, query_tokens = queries[0]
+
+scores = tf_idf(query_tokens)
+ranked_results = sorted(scores.items(), key=lambda x: x[1], reverse=True)
+
+print(f"\nQuery ID: {query_id}")
+print(f"Query tokens: {query_tokens}")
+print("\nTop 5 TF-IDF results:")
+
+for doc_id, score in ranked_results[:5]:
+    print(f"Document: {doc_id} | TF-IDF Score: {score:.4f}")
+
+# BM25
 
 # calculates doc length, df, N, avgdl for bm25
 doc_lengths = {}
@@ -139,7 +214,6 @@ for term, postings in postings_list.items():
 N_bm25 = len(doc_lengths)
 avgdl = sum(doc_lengths.values()) /N_bm25
 
-# BM25
 def bm25(query_tokens, k1=1.2, b=0.75):
     scores = {}
 
