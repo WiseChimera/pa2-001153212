@@ -18,6 +18,17 @@ topics_path.parent.mkdir(parents=True, exist_ok=True)
 index_path = Path(__file__).parent.parent/"data"/"index.json"
 index_path.parent.mkdir(parents=True, exist_ok=True)
 
+query_path = Path(__file__).parent.parent/"data"/"queries.json"
+query_path.parent.mkdir(parents=True, exist_ok=True)
+
+# Dump queries to JSON file
+def dump_queries(queries):
+    with query_path.open("w", encoding="utf-8") as query_file:
+        for query in queries:
+            line = json.dumps(query, ensure_ascii=False)
+            query_file.write(line + "\n")
+
+
 # Query preprocessing
 
 # Identify stopwords - list adjustable as needed
@@ -75,7 +86,8 @@ with topics_path.open("r", encoding="utf-8") as topics_file:
         lemmatized_query_tokens = lemmatize_tokens(filtered_query_tokens)
         queries.append((query_id, lemmatized_query_tokens))
 
-print(queries)
+print("Dumping queries to json file")
+dump_queries(queries)
 
 # TF - IDF
 
