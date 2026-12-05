@@ -18,6 +18,9 @@ topics_path.parent.mkdir(parents=True, exist_ok=True)
 index_path = Path(__file__).parent.parent/"data"/"index.json"
 index_path.parent.mkdir(parents=True, exist_ok=True)
 
+stats_path = Path(__file__).parent.parent/"artifacts"/"index_stats.json"
+stats_path.parent.mkdir(parents=True, exist_ok=True)
+
 query_path = Path(__file__).parent.parent/"data"/"queries.json"
 query_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -75,21 +78,33 @@ def lemmatize_tokens(tokens):
     return lemmatized_tokens
 
 # Fetch queries and preprocess
-queries = []
-with topics_path.open("r", encoding="utf-8") as topics_file:
-    for line in topics_file:
-        topic = json.loads(line)
-        query_id = topic.get("qid", "")
-        query_text = topic.get("query", "")
-        query_tokens = tokenize_text(query_text)
-        filtered_query_tokens = remove_boilerplate(query_tokens)
-        lemmatized_query_tokens = lemmatize_tokens(filtered_query_tokens)
-        queries.append((query_id, lemmatized_query_tokens))
+def query_preprocessing():
+    queries = []
+    with topics_path.open("r", encoding="utf-8") as topics_file:
+        for line in topics_file:
+            topic = json.loads(line)
+            query_id = topic.get("qid", "")
+            query_text = topic.get("query", "")
+            query_tokens = tokenize_text(query_text)
+            filtered_query_tokens = remove_boilerplate(query_tokens)
+            lemmatized_query_tokens = lemmatize_tokens(filtered_query_tokens)
+            queries.append((query_id, lemmatized_query_tokens))
 
-print("Dumping queries to json file")
-dump_queries(queries)
+    print("Dumping queries to json file")
+    dump_queries(queries)
 
-# TF - IDF
+# Fetcbh queries
+def fetch_queries():
+    queries = []
+    with query_path.open("r", encoding="utf-8") as query_file:
+        for line in query_file:
+            query = json.loads(line)
+            queries.append(query)
+    return queries
+
+queries = fetch_queries()
+
+# TF - IDF - lnc.ltc
 
 
 # BM25
