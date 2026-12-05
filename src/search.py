@@ -13,6 +13,7 @@ from pathlib import Path
 import math
 from collections import Counter
 import argparse
+import time
 
 # Paths to access data
 topics_path = Path(__file__).parent.parent/"data"/"topics.jsonl"
@@ -40,7 +41,7 @@ def dump_scores(query_id, ranked_results, tag, run_path):
     for doc_id, score in ranked_results:
         record = {"qid": query_id, "doc_id": doc_id, "rank": rank, "score": score, "tag": tag}
         with run_path.open("a", encoding="utf-8") as run_file:
-            run_file.write(json.dumps(record, ensure_ascii=False, indent=4) + "\n")
+            run_file.write(json.dumps(record, ensure_ascii=False) + "\n")
         rank += 1
         
 
@@ -320,7 +321,7 @@ args = parser.parse_args()
 if not args.model:
     while(True):
         try:
-            args.model = input("Enter ranking model: ")
+            args.model = input("Enter ranking model (tf-idf, bm25, ql): ")
             if not ((args.model == "tf-idf") or (args.model == "bm25") or (args.model == "ql")):
                 print("Invalid model")
                 continue
@@ -338,7 +339,7 @@ if args.model == "bm25":
     if not args.k1:
         while True:
             try:
-                args.k1 = float(input("Enter k1 value: "))
+                args.k1 = float(input("Enter k1 value (ex 1.2): "))
                 break
             except ValueError:
                 print("Invalid input")
@@ -346,7 +347,7 @@ if args.model == "bm25":
     if not args.b:
         while True:
             try:
-                args.b = float(input("Enter b value: "))
+                args.b = float(input("Enter b value (ex 0.75): "))
                 break
             except ValueError:
                 print("Invalid input")
@@ -359,7 +360,7 @@ if args.model == "ql":
     if not args.mu:
         while True:
             try:
-                args.mu = int(input("Enter mu value: "))
+                args.mu = int(input("Enter mu value (ex: 2000): "))
                 break
             except ValueError:
                 print("Invalid input")
@@ -371,7 +372,7 @@ if args.model == "ql":
 # Clear existing run with this exact tag
 run_path.write_text("", encoding="utf-8")
 
-run_type = input("Select single query or batch for all: ").lower()
+run_type = input("Interactive or batch run: ").lower()
 
 # Batch
 # Run model on all queries
@@ -402,4 +403,35 @@ if run_type == "batch":
 
 # Interactive selection
 # Pick one query at a time until user chooses to stop
+if run_type == "interactive":
+    while True:
+        query = input("Enter a query (ex 1, 5, 11, stop to end): ").lower()
+        if query == "stop":
+            print("run complete")
+            break
+
+        else:
+            qid = int(query)
+
+        if args.model == "tf-idf":
+            query_id, query_tokens = queries[qid - 1]
+            scores = tf_idf(query_tokens)
+            ranked_results = sorted(scores.items(), key=lambda x: x[1], reverse=True)
+            dump_scores(query_id, ranked_results[:100], "{}".format(args.model), run_path)
+                        
+        if args.model == "bm25":
+            query_id, query_tokens = queries[qid - 1]
+            scores = tf_idf(query_tokens)
+            ranked_results = sorted(scores.items(), key=lambda x: x[1], reverse=True)
+            dump_scores(query_id, ranked_results[:100], "{}".format(args.model), run_path)
+
+        if args.model == "ql":
+            query_id, query_tokens = queries[qid - 1]
+            scores = tf_idf(query_tokens)
+            ranked_results = sorted(scores.items(), key=lambda x: x[1], reverse=True)
+            dump_scores(query_id, ranked_results[:100], "{}".format(args.model), run_path)
+
+        time.sleep(1)
+
+
 
