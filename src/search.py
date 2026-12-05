@@ -91,11 +91,10 @@ def query_preprocessing():
             filtered_query_tokens = remove_boilerplate(query_tokens)
             lemmatized_query_tokens = lemmatize_tokens(filtered_query_tokens)
             queries.append((query_id, lemmatized_query_tokens))
+    print("Dumping queries to json file")
+    dump_queries(queries)
 
-print("Dumping queries to json file")
-dump_queries(queries)
-
-# Fetcbh queries
+# Fetch queries
 def fetch_queries():
     queries = []
     with query_path.open("r", encoding="utf-8") as query_file:
@@ -106,7 +105,22 @@ def fetch_queries():
 
 queries = fetch_queries()
 
-# TF - IDF - lnc.ltc
+# Loads inverted index
+def load_index():
+    postings_list = {}
+    with index_path.open("r", encoding="utf-8") as index_file:
+        for line in index_file:
+            entry = json.loads(line)
+            term = next(iter(entry))
+            postings = entry[term]
+            postings_list[term] = postings
+    return postings_list
+
+print("Loading inverted index")
+postings_list = load_index()
+print(f"Loaded {len(postings_list)} terms.")
+
+# TF - IDF -- lnc.ltc
 
 
 
