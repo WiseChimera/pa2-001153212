@@ -16,9 +16,7 @@ import time
 # Preprocess corpus and build inverted index
 
 
-# Preprocessing - use nltk, small amount temporarily
-# May need to adjust capitalization
-# Find phone numbers, emails, acronyms
+# --Preprocessing--
 
 # Path to access corpus
 index_path = Path(__file__).parent.parent/"data"/"index.json"
@@ -27,15 +25,32 @@ index_path.parent.mkdir(parents=True, exist_ok=True)
 corpus_path = Path(__file__).parent.parent/"data"/"corpus.jsonl"
 corpus_path.parent.mkdir(parents=True, exist_ok=True)
 
-# Clear files from previous runs
+stats_path = Path(__file__).parent.parent/"artifacts"/"index_stats.json"
+stats_path.parent.mkdir(parents=True, exist_ok=True)
+
+# Clear files from previous builds
 index_path.write_text("", encoding="utf-8")
+stats_path.write_text("", encoding="utf-8")
 
 # Dump index to json file
-def dump_index_to_json(postings_list):
+def dump_index(postings_list):
     with index_path.open("w", encoding="utf-8") as index_file:
         for term, postings in sorted(postings_list.items()):
             line = json.dumps({term: postings}, ensure_ascii=False)
             index_file.write(line + "\n")
+
+# Dump index statistics to json file
+def dump_stats(num_docs, num_terms, num_postings, total_tokens, avgdl, build_seconds, preprocessing_configuration):
+    with stats_path.open("w", encoding="utf-8") as stats_file:
+        json.dump({
+            "num_docs": num_docs,
+            "num_terms": num_terms,
+            "num_postings": num_postings,
+            "total_tokens": total_tokens,
+            "avgdl": avgdl,
+            "build_seconds": build_seconds,
+            "preprocessing_configuration": preprocessing_configuration
+        }, stats_file, ensure_ascii=False, indent=4)
 
 # Identify stopwords - list adjustable as needed
 stop_words = set(stopwords.words('english'))
@@ -81,7 +96,7 @@ def lemmatize_tokens(tokens):
     return lemmatized_tokens
 
 
-# Inverted Index
+# --Inverted Index--
 
 # Term dictionary - non-boilerplate
 def create_term_dictionary(tokens):
@@ -106,32 +121,58 @@ def add_to_postings_list(tokens, doc_id):
             postings_list[token].append([doc_id, 1, [position]])  # New entry: [doc_id, tf, [positions]]
     return postings_list
 
-
-# Testing code
-
 # Open corpus file and process each document
 
 start_time = time.perf_counter()
+num_tokens = 0
+num_docs = 0
 with corpus_path.open("r", encoding="utf-8") as corpus_file:
     for line in(corpus_file):
         doc = json.loads(line)
         doc_id = doc["doc_id"]
         text = doc.get("text", "")
         tokens = tokenize_text(text)
+        num_tokens += len(tokens)
         filtered_tokens = remove_boilerplate(tokens)
         lemmatized_tokens = lemmatize_tokens(filtered_tokens)
         term_dict = create_term_dictionary(lemmatized_tokens)
         add_to_postings_list(lemmatized_tokens, doc_id)
+        num_docs += 1
         print(f"Processed document ID: {doc_id}")
 
 elapsed = time.perf_counter() - start_time
 print(f"Indexing finished in {elapsed:.1f} seconds")
 
 print("Dumping index to json file")
-dump_index_to_json(postings_list)
+dump_index(postings_list)
 
-dict_length = 0
+# --Index statistics--
+
+# num_docs
+num_docs = num_docs
+
+# number of terms
+num_terms = 0
 for postings in postings_list.values():
-    dict_length += 1
+    num_terms += 1
 
-print("Dictionary length:", dict_length)
+# num_postings
+num_postings = sum(len(postings) for postings in postings_list.values())
+
+# total_tokens
+total_tokens = num_tokens
+
+# avgdl
+avgdl = total_tokens / num_docs 
+
+# index_bytes_on_disk
+index_bytes_on_disk = index_path.stat().st_size
+
+# build_seconds
+build_seconds = elapsed
+
+# preprocessing_configuration
+preprocessing_configuration = "stopwords removal, lowercase, enforce alphanumeric start, lemmatization"
+
+print("Dumping index statistics to json file")
+dump_stats(num_docs, num_terms, num_postings, total_tokens, avgdl, build_seconds, preprocessing_configuration)
