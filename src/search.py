@@ -12,8 +12,9 @@ import json
 from pathlib import Path
 import math
 from collections import Counter
+import argparse
 
-# Path for query
+# Paths to access data
 topics_path = Path(__file__).parent.parent/"data"/"topics.jsonl"
 topics_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -32,6 +33,17 @@ def dump_queries(queries):
         for query in queries:
             line = json.dumps(query, ensure_ascii=False)
             query_file.write(line + "\n")
+
+# Dump run into run file
+def dump_scores(query_id, ranked_results, tag, run_path):
+    rank = 1
+    for doc_id, score in ranked_results:
+        record = {"qid": query_id, "doc_id": doc_id, "rank": rank, "score": score, "tag": tag}
+        with run_path.open("a", encoding="utf-8") as run_file:
+            run_file.write(json.dumps(record, ensure_ascii=False, indent=4) + "\n")
+        rank += 1
+        
+
 
 
 # Query preprocessing
@@ -194,19 +206,6 @@ def tf_idf(query_tokens):
 
     return scores
 
-# Test tf-idf
-query_id, query_tokens = queries[0]
-
-scores = tf_idf(query_tokens)
-ranked_results = sorted(scores.items(), key=lambda x: x[1], reverse=True)
-
-print(f"\nQuery ID: {query_id}")
-print(f"Query tokens: {query_tokens}")
-print("\nTop 5 TF-IDF results:")
-
-for doc_id, score in ranked_results[:5]:
-    print(f"Document: {doc_id} | TF-IDF Score: {score:.4f}")
-
 # BM25
 
 # calculates doc length, df, N, avgdl for bm25
@@ -224,7 +223,7 @@ for term, postings in postings_list.items():
 N_bm25 = len(doc_lengths)
 avgdl = sum(doc_lengths.values()) /N_bm25
 
-def bm25(query_tokens, k1=1.2, b=0.75):
+def bm25(query_tokens, k1, b):
     scores = {}
 
     # Count query term frequencies
@@ -256,23 +255,8 @@ def bm25(query_tokens, k1=1.2, b=0.75):
             scores[doc_id] += term_score
     return scores
 
-# Test BM25 
-query_id, query_tokens = queries[0]
-
-scores = bm25(query_tokens)
-
-# Sort documents by descending bm25 score for top 5
-ranked_results = sorted(scores.items(), key=lambda x: x[1], reverse=True)
-
-print(f"\nQuery ID: {query_id}")
-print(f"Query tokens: {query_tokens}")
-print("\nTop 5 BM25 results:")
-
-for doc_id, score in ranked_results[:5]:
-    print(f"Document: {doc_id} | BM25 Score: {score:.4f}")
-
 # Query Likelihood
-def query_likelihood(query_tokens, mu):
+def ql(query_tokens, mu):
     # Query term frequency (qtf)
     qtf = Counter(query_tokens)
 
@@ -317,17 +301,105 @@ def query_likelihood(query_tokens, mu):
 
     return scores
 
-# Test Query Likelihood
-query_id, query_tokens = queries[0]
 
-scores = query_likelihood(query_tokens, 2000)
+# Running rankers
 
-# Sort documents by descending bm25 score for top 5
-ranked_results = sorted(scores.items(), key=lambda x: x[1], reverse=True)
+# Select model w/ parameters if applicable
+# Handle commandline or console input
+# Reject incorrect parameters
 
-print(f"\nQuery ID: {query_id}")
-print(f"Query tokens: {query_tokens}")
-print("\nTop 5 Query-Likelihood results:")
+# Create a parser using argparse
+parser = argparse.ArgumentParser(description="Ranking model")
+parser.add_argument("--model", type=str, help="Ranking Model")
+parser.add_argument("--k1", type=int, help="k1 value")
+parser.add_argument("--b", type=int, help="b value")
+parser.add_argument("--mu", type=int, help="mu value")
+args = parser.parse_args()
 
-for doc_id, score in ranked_results[:5]:
-    print(f"Document: {doc_id} | QL Score: {score:.4f}")
+# Collect user input for model and parameters if not provided in command line
+if not args.model:
+    while(True):
+        try:
+            args.model = input("Enter ranking model: ")
+            if not ((args.model == "tf-idf") or (args.model == "bm25") or (args.model == "ql")):
+                print("Invalid model")
+                continue
+            else:
+                break
+        except ValueError:
+            print("Invalud input")
+
+if args.model == "tf-idf":
+    # Create run path for single run
+    run_path = Path(__file__).parent.parent/"runs"/"{}".format(args.model)
+    run_path.parent.mkdir(parents=True, exist_ok=True)    
+
+if args.model == "bm25":
+    if not args.k1:
+        while True:
+            try:
+                args.k1 = float(input("Enter k1 value: "))
+                break
+            except ValueError:
+                print("Invalid input")
+
+    if not args.b:
+        while True:
+            try:
+                args.b = float(input("Enter b value: "))
+                break
+            except ValueError:
+                print("Invalid input")
+
+    # Create run path for single run
+    run_path = Path(__file__).parent.parent/"runs"/"{}_{}_{}".format(args.model, args.k1, args.b)
+    run_path.parent.mkdir(parents=True, exist_ok=True)                
+
+if args.model == "ql":
+    if not args.mu:
+        while True:
+            try:
+                args.mu = int(input("Enter mu value: "))
+                break
+            except ValueError:
+                print("Invalid input")
+
+    # Create run path for single run
+    run_path = Path(__file__).parent.parent/"runs"/"{}_{}".format(args.model, args.mu)
+    run_path.parent.mkdir(parents=True, exist_ok=True)            
+
+# Clear existing run with this exact tag
+run_path.write_text("", encoding="utf-8")
+
+run_type = input("Select single query or batch for all: ").lower()
+
+# Batch
+# Run model on all queries
+# Format each 
+if run_type == "batch":
+    if args.model == "tf-idf":
+        for query in queries: 
+            query_id, query_tokens = query
+            scores = tf_idf(query_tokens)
+            ranked_results = sorted(scores.items(), key=lambda x: x[1], reverse=True)
+            dump_scores(query_id, ranked_results[:100], "{}".format(args.model), run_path)
+
+    if args.model == "bm25":
+        for query in queries: 
+            query_id, query_tokens = query
+            scores = bm25(query_tokens, args.k1, args.b)
+            ranked_results = sorted(scores.items(), key=lambda x: x[1], reverse=True)
+            dump_scores(query_id, ranked_results[:100], "{}".format(args.model), run_path)
+
+    if args.model == "ql":
+        for query in queries: 
+            query_id, query_tokens = query
+            scores = ql(query_tokens, args.mu)
+            ranked_results = sorted(scores.items(), key=lambda x: x[1], reverse=True)
+            dump_scores(query_id, ranked_results[:100], "{}".format(args.model), run_path)
+
+    print("run complete")
+
+# Interactive selection
+# Pick one query at a time until user chooses to stop
+
