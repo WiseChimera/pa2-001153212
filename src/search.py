@@ -10,6 +10,8 @@ from nltk import pos_tag
 nltk.download('averaged_perceptron_tagger_eng')
 import json
 from pathlib import Path
+import math
+from collections import Counter
 
 # Path for query
 topics_path = Path(__file__).parent.parent/"data"/"topics.jsonl"
@@ -89,10 +91,86 @@ with topics_path.open("r", encoding="utf-8") as topics_file:
 print("Dumping queries to json file")
 dump_queries(queries)
 
+# Loads inverted index
+def load_index():
+    postings_list = {}
+    with index_path.open("r", encoding="utf-8") as index_file:
+        for line in index_file:
+            entry = json.loads(line)
+            term = next(iter(entry))
+            postings = entry[term]
+            postings_list[term] = postings
+    return postings_list
+
+print("Loading inverted index")
+postings_list = load_index()
+print(f"Loaded {len(postings_list)} terms.")
+
 # TF - IDF
 
 
-# BM25
 
+# calculates doc length, df, N, avgdl for bm25
+doc_lengths = {}
+for term, postings in postings_list.items():
+    for doc_id, tf, positions in postings:
+        if doc_id not in doc_lengths:
+            doc_lengths[doc_id] = 0
+        doc_lengths[doc_id] += tf
+
+df = {}
+for term, postings in postings_list.items():
+    df[term] = len(postings)
+
+N_bm25 = len(doc_lengths)
+avgdl = sum(doc_lengths.values()) /N_bm25
+
+# BM25
+def bm25(query_tokens, k1=1.2, b=0.75):
+    scores = {}
+
+    # Count query term frequencies
+    query_tf = Counter(query_tokens)
+
+    # loops through query terms
+    for term, qtf in query_tf.items():
+        # skips terms not in df
+        if term not in df:
+            continue
+        # Calculate IDF
+        idf = math.log((N_bm25 - df[term] + 0.5) / (df[term] + 0.5))
+
+        # Retrieve postings for the term
+        postings = postings_list.get(term, [])
+
+        # calculates the last bm25 terms for tf normalization
+        for doc_id, tf, positions in postings:
+            doc_length = doc_lengths[doc_id]
+            bm25_numerator = (k1 + 1) * tf
+            bm25_denominator = k1 * (1 - b + b * (doc_length / avgdl)) + tf
+
+            term_score = qtf * idf * (bm25_numerator / bm25_denominator)
+
+            if doc_id not in scores:
+                scores[doc_id] = 0
+
+            # Add term score to document score
+            scores[doc_id] += term_score
+    return scores
+
+# Test BM25 
+query_id, query_tokens = queries[0]
+
+scores = bm25(query_tokens)
+
+# Sort documents by descending bm25 score for top 5
+ranked_results = sorted(scores.items(), key=lambda x: x[1], reverse=True)
+
+print(f"\nQuery ID: {query_id}")
+print(f"Query tokens: {query_tokens}")
+print("\nTop 5 BM25 results:")
+
+for doc_id, score in ranked_results[:5]:
+    print(f"Document: {doc_id} | BM25 Score: {score:.4f}")
 
 # Query Likelihood
