@@ -40,7 +40,7 @@ def dump_index(postings_list):
             index_file.write(line + "\n")
 
 # Dump index statistics to json file
-def dump_stats(num_docs, num_terms, num_postings, total_tokens, avgdl, build_seconds, preprocessing_configuration):
+def dump_stats(num_docs, num_terms, num_postings, total_tokens, avgdl, size_on_disk, build_time, preprocessing_configuration):
     with stats_path.open("w", encoding="utf-8") as stats_file:
         json.dump({
             "num_docs": num_docs,
@@ -48,7 +48,8 @@ def dump_stats(num_docs, num_terms, num_postings, total_tokens, avgdl, build_sec
             "num_postings": num_postings,
             "total_tokens": total_tokens,
             "avgdl": avgdl,
-            "build_seconds": build_seconds,
+            "size_on_disk": size_on_disk,
+            "build_time": build_time,
             "preprocessing_configuration": preprocessing_configuration
         }, stats_file, ensure_ascii=False, indent=4)
 
@@ -165,14 +166,14 @@ total_tokens = num_tokens
 # avgdl
 avgdl = total_tokens / num_docs 
 
-# index_bytes_on_disk
-index_bytes_on_disk = index_path.stat().st_size
+# size_on_disk
+size_on_disk = index_path.stat().st_size
 
-# build_seconds
-build_seconds = elapsed
+# build_time
+build_time = elapsed
 
 # preprocessing_configuration
 preprocessing_configuration = "stopwords removal, lowercase, enforce alphanumeric start, lemmatization"
 
 print("Dumping index statistics to json file")
-dump_stats(num_docs, num_terms, num_postings, total_tokens, avgdl, build_seconds, preprocessing_configuration)
+dump_stats(num_docs, num_terms, num_postings, total_tokens, avgdl, size_on_disk, build_time, preprocessing_configuration)
