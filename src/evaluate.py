@@ -21,19 +21,23 @@ def load_run_file(tag):
     run = {}
     with run_path.open("r", encoding="utf-8") as run_file:
         for line in run_file:
-            run["qid"].append(line)
-
+            record = json.loads(line)
+            qid = record["qid"]
+            if qid not in run:
+                run[qid] = []
+            run[qid].append(record)
     return run
 
 # Read qrels train file
 def load_qrels_train_file():
-    qrels_train = {}
-    with qrels_train_path.open("r", encoding="utf-8") as qrels_train_file:
+    qrels = {}
+    with open(qrels_train_path, "r", encoding="utf-8") as qrels_train_file:
         for line in qrels_train_file:
-            qrels_train[0].append(line)
-
-    return qrels_train
-
+            qid, place_holder, doc_id, rel = line.strip().split()
+            if qid not in qrels:
+                qrels[qid] = {}
+            qrels[qid][doc_id] = int(rel)
+    return qrels
 
 def get_num_queries():
     with topics_path.open("r", encoding="utf-8") as file:
@@ -103,7 +107,28 @@ def map_at_100(all_ranked_docs, all_query_qrels):
 
 # nDCG@10
 # MRR
+def mrr(tag, qid):
+    # Read run file
+    # load qrels file
+    # For each document starting at rank 1
+    # determine if it is relevant through qrels.train
+    # loop until first relevant document is found
+    # divide 1 / rank of first relevant document
+    run = load_run_file(tag)
+    qrels = load_qrels_train_file()
+    for rank, record in enumerate(run[qid], start=1):
+        doc_id = record["doc_id"]
+        if qrels[qid].get(doc_id, 0) > 0:
+            rr = 1/rank
+            break
+    else:
+        rr = 0
+
+    return rr
+    
 # judged@10
+def judged_at_10():
+    return
 
 
 # Averaged
@@ -119,3 +144,7 @@ def write_eval_file(run_tag, qrels_file, avg_metrics, per_query_metrics):
     record = {"run_tag": run_tag, "qrels_file": qrels_file, "avg_metrics": avg_metrics, "per_query_metrics": per_query_metrics}
     with eval_path.open("a", encoding="utf-8") as eval_file:
         eval_file.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+
+# test code
+print(mrr("ql_2000", "t01"))

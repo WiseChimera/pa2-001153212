@@ -44,9 +44,6 @@ def dump_scores(query_id, ranked_results, tag, run_path):
             run_file.write(json.dumps(record, ensure_ascii=False) + "\n")
         rank += 1
         
-
-
-
 # Query preprocessing
 
 # Identify stopwords - list adjustable as needed
