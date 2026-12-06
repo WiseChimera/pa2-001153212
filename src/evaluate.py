@@ -127,8 +127,17 @@ def mrr(tag, qid):
     return rr
     
 # judged@10
-def judged_at_10():
-    return
+# What percent of top 10 documents have a judgement rating
+def judged_at_10(tag, qid):
+    run = load_run_file(tag)
+    qrels = load_qrels_train_file()
+    judged = 0
+    for record in run[qid][:10]:
+        doc_id = record["doc_id"]
+        if doc_id in qrels[qid]:
+            judged += 1
+
+    return judged / 10
 
 # Averaged
 # P@10
@@ -146,4 +155,8 @@ def write_eval_file(run_tag, qrels_file, avg_metrics, per_query_metrics):
 
 
 # test code
+print("MRR of t01 using ql_2000: ")
 print(mrr("ql_2000", "t01"))
+
+print("Judged@10 of t01 using ql_2000: ")
+print(judged_at_10("ql_2000", "t01"))
