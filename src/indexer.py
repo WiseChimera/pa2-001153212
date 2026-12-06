@@ -40,18 +40,10 @@ def dump_index(postings_list):
             index_file.write(line + "\n")
 
 # Dump index statistics to json file
-def dump_stats(num_docs, num_terms, num_postings, total_tokens, avgdl, size_on_disk, build_time, preprocessing_configuration):
+def dump_stats(num_docs, num_terms, num_postings, total_tokens, avgdl, index_bytes_on_disk, build_seconds, preprocessing_configuration):
     with stats_path.open("w", encoding="utf-8") as stats_file:
-        json.dump({
-            "num_docs": num_docs,
-            "num_terms": num_terms,
-            "num_postings": num_postings,
-            "total_tokens": total_tokens,
-            "avgdl": avgdl,
-            "size_on_disk": size_on_disk,
-            "build_time": build_time,
-            "preprocessing_configuration": preprocessing_configuration
-        }, stats_file, ensure_ascii=False, indent=4)
+        record = {"num_docs": num_docs, "num_terms": num_terms, "num_postings": num_postings, "total_tokens": total_tokens, "avgdl": avgdl, "size_on_disk": index_bytes_on_disk, "build_seconds": build_seconds, "preprocessing_configuration": preprocessing_configuration}
+        json.dump(record, stats_file, ensure_ascii=False, indent=4)
 
 # Identify stopwords - list adjustable as needed
 stop_words = set(stopwords.words('english'))
