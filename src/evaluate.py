@@ -1,0 +1,279 @@
+import json
+import math
+from pathlib import Path
+
+# File paths
+qrels_train_path = Path(__file__).parent.parent/"data"/"qrels.train.txt"
+qrels_train_path.parent.mkdir(parents=True, exist_ok=True)
+
+qrels_test_path = Path(__file__).parent.parent/"data"/"qrels.test.txt"
+qrels_test_path.parent.mkdir(parents=True, exist_ok=True)
+
+eval_path = Path(__file__).parent.parent/"artifacts"/"eval.json"
+eval_path.parent.mkdir(parents=True, exist_ok=True)
+
+topics_path = Path(__file__).parent.parent/"data"/"topics.jsonl"
+
+# Dump eval file
+def dump_eval_file(tag, per_query_metrics, avg_metrics):
+    with eval_path.open("a", encoding="utf-8") as eval_file:
+        record = {"tag": tag, "per_query_metrics": per_query_metrics, "average_metrics": avg_metrics}
+        eval_file.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+# Read run file
+def load_run_file(tag):
+    run_path = Path(__file__).parent.parent/"runs"/"{}".format(tag)
+    run_path.parent.mkdir(parents=True, exist_ok=True)
+
+    run = {}
+    with run_path.open("r", encoding="utf-8") as run_file:
+        for line in run_file:
+            record = json.loads(line)
+            qid = record["qid"]
+            if qid not in run:
+                run[qid] = []
+            run[qid].append(record)
+    return run
+
+# Read qrels train file
+def load_qrels_train_file():
+    qrels = {}
+    with open(qrels_train_path, "r", encoding="utf-8") as qrels_train_file:
+        for line in qrels_train_file:
+            qid, place_holder, doc_id, rel = line.strip().split()
+            if qid not in qrels:
+                qrels[qid] = {}
+            qrels[qid][doc_id] = int(rel)
+    return qrels
+
+def get_num_queries():
+    with topics_path.open("r", encoding="utf-8") as file:
+        return sum(1 for line in file)
+
+# Compute metrics
+
+# Per-query
+# Precision@k
+def p_at_k(tag, qid, k):
+    run = load_run_file(tag)
+    qrels = load_qrels_train_file()
+
+    relevant = 0
+
+    for record in run[qid][:k]:
+        doc_id = record["doc_id"]
+
+        if qrels[qid].get(doc_id, 0) >= 1:
+            relevant += 1
+
+    return relevant / k
+
+
+# Precision@10
+def p_at_10(tag, qid):
+    return p_at_k(tag, qid, 10)
+
+
+# Average Precision@100
+def AP_at_100(tag, qid):
+    run = load_run_file(tag)
+    qrels = load_qrels_train_file()
+    relevant = 0
+    precision_sum = 0
+    query_qrels = qrels.get(qid, {})
+
+    total_relevant = 0
+    for rel in query_qrels.values():
+        if rel >= 1:
+            total_relevant += 1
+
+    if total_relevant == 0:
+        return 0.0
+
+    for rank, record in enumerate(run.get(qid, [])[:100], start=1):
+        doc_id = record["doc_id"]
+
+        if query_qrels.get(doc_id, 0) >= 1:
+            relevant += 1
+            precision_sum += p_at_k(tag, qid, rank)
+
+    return precision_sum / total_relevant
+
+
+# MAP@100
+def map_at_100(tag):
+    run = load_run_file(tag)
+    qrels = load_qrels_train_file()
+    ap_scores = []
+
+    for qid in run:
+        if qid in qrels:
+            ap = AP_at_100(tag, qid)
+            ap_scores.append(ap)
+
+    if not ap_scores:
+        return 0.0
+
+    return sum(ap_scores) / len(ap_scores)
+
+# DCG@10
+def DCG_at_10(tag, qid):
+    run = load_run_file(tag)
+    qrels = load_qrels_train_file()
+
+    dcg = 0
+
+    for rank, record in enumerate(run.get(qid, [])[:10], start=1):
+        doc_id = record["doc_id"]
+        rel = qrels.get(qid, {}).get(doc_id, 0)
+
+        dcg += (2**(rel - 1)) / math.log2(rank + 1)
+
+    return dcg
+
+
+# IDCG@10
+def IDCG_at_10(qid):
+    qrels = load_qrels_train_file()
+
+    # Sort relevance scores from highest to lowest
+    relevance_scores = sorted(qrels.get(qid, {}).values(), reverse=True)
+    idcg = 0
+
+    for rank, rel in enumerate(relevance_scores[:10], start=1):
+        idcg += (2**(rel - 1)) / math.log2(rank + 1)
+
+    return idcg
+
+
+# nDCG@10 = DCG@10 / IDCG@10
+def nDCG_at_10(tag, qid):
+    dcg = DCG_at_10(tag, qid)
+    idcg = IDCG_at_10(qid)
+
+    if idcg == 0:
+        return 0.0
+
+    return dcg / idcg
+
+# MRR
+def mrr(tag, qid):
+    run = load_run_file(tag)
+    qrels = load_qrels_train_file()
+    # Read run file
+    # load qrels file
+    # For each document starting at rank 1
+    # determine if it is relevant through qrels.train
+    # loop until first relevant document is found
+    # divide 1 / rank of first relevant document
+    for rank, record in enumerate(run[qid], start=1):
+        doc_id = record["doc_id"]
+        if qrels[qid].get(doc_id, 0) > 0:
+            rr = 1/rank
+            break
+    else:
+        rr = 0
+
+    return rr
+    
+# judged@10
+# What percent of top 10 documents have a judgement rating
+def judged_at_10(tag, qid):
+    run = load_run_file(tag)
+    qrels = load_qrels_train_file()
+    judged = 0
+    for record in run[qid][:10]:
+        doc_id = record["doc_id"]
+        if doc_id in qrels[qid]:
+            judged += 1
+
+    return judged / 10
+
+# Averaged
+# P@10
+def avg_p_at_10(tag):
+    run = load_run_file(tag)
+    qrels = load_qrels_train_file()
+    p_scores = []
+    for qid in run:
+        if qid not in qrels:
+            continue
+        p = p_at_10(tag, qid)
+        p_scores.append(p)
+    return sum(p_scores) / len(p_scores)
+
+# MAP top 100
+def avg_map_at_100(tag):
+    run = load_run_file(tag)
+    qrels = load_qrels_train_file()
+    map_scores = []
+    for qid in run:
+        if qid not in qrels:
+            continue
+        map = map_at_100(tag, qid)
+        map_scores.append(map)
+    return sum(map_scores) / len(map_scores)
+
+# nDCG@10
+def avg_mrr(tag):
+    run = load_run_file(tag)
+    qrels = load_qrels_train_file()
+    ndcg_scores = []
+    for qid in run:
+        if qid not in qrels:
+            continue
+        ndcg = nDCG_at_10(tag, qid)
+        ndcg_scores.append(ndcg)
+    return sum(ndcg_scores) / len(ndcg_scores)
+
+# MRR
+def avg_mrr(tag):
+    run = load_run_file(tag)
+    qrels = load_qrels_train_file()
+    rr_scores = []
+    for qid in run:
+        if qid not in qrels:
+            continue
+        rr = mrr(tag, qid)
+        rr_scores.append(rr)
+    return sum(rr_scores) / len(rr_scores)
+
+# judged@10
+def avg_judged_at_10(tag):
+    run = load_run_file(tag)
+    qrels = load_qrels_train_file()
+    judged_scores = []
+    for qid in run:
+        if qid not in qrels:
+            continue
+        judged = judged_at_10(tag, qid)
+        judged_scores.append(judged)
+    return sum(judged_scores) / len(judged_scores)
+
+# Write to eval file
+# run tag, qrels file, mean of each metric, per query values
+def write_eval_file(run_tag, qrels_file, avg_metrics, per_query_metrics):
+    record = {"run_tag": run_tag, "qrels_file": qrels_file, "avg_metrics": avg_metrics, "per_query_metrics": per_query_metrics}
+    with eval_path.open("a", encoding="utf-8") as eval_file:
+        eval_file.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+# test code
+print("P@10 of t01 using ql_2000:")
+print(p_at_10("ql_2000", "t01"))
+
+print("AP@100 of t01 using ql_2000:")
+print(AP_at_100("ql_2000", "t01"))
+
+print("MAP@100 using ql_2000:")
+print(map_at_100("ql_2000"))
+
+print("nDCG@10 of t01 using ql_2000:")
+print(nDCG_at_10("ql_2000", "t01"))
+
+print("MRR of t07 using ql_2000: " + str(mrr("ql_2000", "t07")))
+
+print("Judged@10 of t01 using ql_2000: " + str(judged_at_10("ql_2000", "t01")))
+
+print("Average MRR in ql_2000: " + str(avg_mrr("ql_2000")))
+
+print("Average Judged@10 in ql_2000: " + str(avg_judged_at_10("ql_2000")))
