@@ -47,63 +47,68 @@ def get_num_queries():
 
 # Per-query
 # Precision@k
-def p_at_k(ranked_docs, query_qrels, k):
-    topk= ranked_docs[:k]
-    if not topk:
-            return 0.0
-    # For each doc in top 10, find relevant ones
+# Precision@k
+def p_at_k(tag, qid, k):
+    run = load_run_file(tag)
+    qrels = load_qrels_train_file()
+
     relevant = 0
-    for doc in topk:
-        doc_id = doc["doc_id"]
-        if query_qrels.get(doc_id, 0) >= 1:
+
+    for record in run[qid][:k]:
+        doc_id = record["doc_id"]
+
+        if qrels[qid].get(doc_id, 0) >= 1:
             relevant += 1
-    # Calculate precision = relevant / num of doc (10)
+
     return relevant / k
 
-# Precision@10
-def p_at_10(ranked_docs, query_qrels):
-    return p_at_k(ranked_docs, query_qrels, 10)
 
-# calculates AP@100
-def AP_at_100(ranked_docs, query_qrels):
-    top100 = ranked_docs[:100]
+# Precision@10
+def p_at_10(tag, qid):
+    return p_at_k(tag, qid, 10)
+
+
+# Average Precision@100
+def AP_at_100(tag, qid):
+    run = load_run_file(tag)
+    qrels = load_qrels_train_file()
     relevant = 0
     precision_sum = 0
+    query_qrels = qrels.get(qid, {})
+
     total_relevant = 0
-
-    for rank, doc in enumerate(top100, start = 1):
-        doc_id = doc["doc_id"]
-        if query_qrels.get(doc_id, 0) >= 1:
-            relevant += 1
-            precision_sum += p_at_k(ranked_docs, query_qrels, rank)
-
-    for relevant in query_qrels.values():
-        if relevant >= 1:
+    for rel in query_qrels.values():
+        if rel >= 1:
             total_relevant += 1
 
     if total_relevant == 0:
         return 0.0
-    
+
+    for rank, record in enumerate(run.get(qid, [])[:100], start=1):
+        doc_id = record["doc_id"]
+
+        if query_qrels.get(doc_id, 0) >= 1:
+            relevant += 1
+            precision_sum += p_at_k(tag, qid, rank)
+
     return precision_sum / total_relevant
 
-# MAP (Mean Average Precision) @ 100
-def map_at_100(all_ranked_docs, all_query_qrels):
+
+# MAP@100
+def map_at_100(tag):
+    run = load_run_file(tag)
+    qrels = load_qrels_train_file()
     ap_scores = []
 
-    # runs AP@100 
-    for qid, all_ranked_docs in all_ranked_docs.items():
-        query_qrels = all_query_qrels.get(qid, {})
-        ap = AP_at_100(all_ranked_docs, query_qrels)
-        ap_scores.append(ap)
+    for qid in run:
+        if qid in qrels:
+            ap = AP_at_100(tag, qid)
+            ap_scores.append(ap)
 
     if not ap_scores:
         return 0.0
-    
-    Q = len(ap_scores)
-    if Q == 0:
-        return 0.0
-    
-    return sum(ap_scores) / Q    
+
+    return sum(ap_scores) / len(ap_scores)
 
 # nDCG@10
 # MRR
@@ -155,6 +160,15 @@ def write_eval_file(run_tag, qrels_file, avg_metrics, per_query_metrics):
 
 
 # test code
+print("P@10 of t01 using ql_2000:")
+print(p_at_10("ql_2000", "t01"))
+
+print("AP@100 of t01 using ql_2000:")
+print(AP_at_100("ql_2000", "t01"))
+
+print("MAP@100 using ql_2000:")
+print(map_at_100("ql_2000"))
+
 print("MRR of t01 using ql_2000: ")
 print(mrr("ql_2000", "t01"))
 
