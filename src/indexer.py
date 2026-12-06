@@ -40,9 +40,9 @@ def dump_index(postings_list):
             index_file.write(line + "\n")
 
 # Dump index statistics to json file
-def dump_stats(num_docs, num_terms, num_postings, total_tokens, avgdl, build_seconds, preprocessing_configuration):
+def dump_stats(num_docs, num_terms, num_postings, total_tokens, avgdl, index_bytes_on_disk, build_seconds, preprocessing_configuration):
     with stats_path.open("w", encoding="utf-8") as stats_file:
-        record = {"num_docs": num_docs, "num_terms": num_terms, "num_postings": num_postings, "total_tokens": total_tokens, "avgdl": avgdl, "build_seconds": build_seconds, "preprocessing_configuration": preprocessing_configuration}
+        record = {"num_docs": num_docs, "num_terms": num_terms, "num_postings": num_postings, "total_tokens": total_tokens, "avgdl": avgdl, "size_on_disk": index_bytes_on_disk, "build_seconds": build_seconds, "preprocessing_configuration": preprocessing_configuration}
         json.dump(record, stats_file, ensure_ascii=False, indent=4)
 
 # Identify stopwords - list adjustable as needed
@@ -168,4 +168,4 @@ build_seconds = elapsed
 preprocessing_configuration = "stopwords removal, lowercase, enforce alphanumeric start, lemmatization"
 
 print("Dumping index statistics to json file")
-dump_stats(num_docs, num_terms, num_postings, total_tokens, avgdl, build_seconds, preprocessing_configuration)
+dump_stats(num_docs, num_terms, num_postings, total_tokens, avgdl, index_bytes_on_disk, build_seconds, preprocessing_configuration)

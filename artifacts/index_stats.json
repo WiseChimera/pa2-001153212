@@ -4,6 +4,7 @@
     "num_postings": 576822,
     "total_tokens": 1984011,
     "avgdl": 1009.6748091603054,
-    "build_seconds": 100.20439790000091,
+    "size_on_disk": 17765402,
+    "build_seconds": 117.7026245999732,
     "preprocessing_configuration": "stopwords removal, lowercase, enforce alphanumeric start, lemmatization"
 }
