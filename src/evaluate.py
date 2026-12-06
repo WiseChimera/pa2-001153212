@@ -130,7 +130,6 @@ def mrr(tag, qid):
 def judged_at_10():
     return
 
-
 # Averaged
 # P@10
 # MAP top 100

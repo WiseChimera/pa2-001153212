@@ -176,7 +176,7 @@ def tf_idf(query_tokens):
         if term not in postings_list:
             continue
         df = len(postings_list[term])
-        idf = math.log10(1965 / df)
+        idf = math.log10(num_docs / df)
         query_weights[term] = ((1 + math.log10(tf_q)) * idf)
 
     # Normalize
@@ -269,6 +269,8 @@ def ql(query_tokens, mu):
     collection_probabilities = {}
     C = total_tokens
     for term in query_tokens:
+        if term not in doc_tf:
+            continue
         cf = sum(doc_tf[term].values())
         collection_probabilities[term] = cf / C
 
@@ -294,7 +296,9 @@ def ql(query_tokens, mu):
         for term, qtf_term in qtf.items():
             tf_td = doc_tf.get(term, {}).get(doc_id, 0)
             p_tc = collection_probabilities.get(term, 0)
-            score += qtf_term * math.log((tf_td + mu * p_tc) / (doc_len + mu))
+            prob = (tf_td + mu * p_tc) / (doc_len + mu)
+            if prob > 0:
+                score += qtf_term * math.log(prob)
         scores[doc_id] = score
 
     return scores
@@ -309,8 +313,8 @@ def ql(query_tokens, mu):
 # Create a parser using argparse
 parser = argparse.ArgumentParser(description="Ranking model")
 parser.add_argument("--model", type=str, help="Ranking Model")
-parser.add_argument("--k1", type=int, help="k1 value")
-parser.add_argument("--b", type=int, help="b value")
+parser.add_argument("--k1", type=float, help="k1 value")
+parser.add_argument("--b", type=float, help="b value")
 parser.add_argument("--mu", type=int, help="mu value")
 args = parser.parse_args()
 
@@ -332,8 +336,8 @@ if args.model == "tf-idf":
     run_path = Path(__file__).parent.parent/"runs"/"{}".format(args.model)
     run_path.parent.mkdir(parents=True, exist_ok=True)    
 
-if args.model == "bm25":
-    if not args.k1:
+elif args.model == "bm25":
+    if args.k1 is None:
         while True:
             try:
                 args.k1 = float(input("Enter k1 value (ex 1.2): "))
@@ -341,7 +345,7 @@ if args.model == "bm25":
             except ValueError:
                 print("Invalid input")
 
-    if not args.b:
+    if args.b is None:
         while True:
             try:
                 args.b = float(input("Enter b value (ex 0.75): "))
@@ -353,8 +357,8 @@ if args.model == "bm25":
     run_path = Path(__file__).parent.parent/"runs"/"{}_{}_{}".format(args.model, args.k1, args.b)
     run_path.parent.mkdir(parents=True, exist_ok=True)                
 
-if args.model == "ql":
-    if not args.mu:
+elif args.model == "ql":
+    if args.mu is None:
         while True:
             try:
                 args.mu = int(input("Enter mu value (ex: 2000): "))
@@ -382,14 +386,14 @@ if run_type == "batch":
             ranked_results = sorted(scores.items(), key=lambda x: x[1], reverse=True)
             dump_scores(query_id, ranked_results[:100], "{}".format(args.model), run_path)
 
-    if args.model == "bm25":
+    elif args.model == "bm25":
         for query in queries: 
             query_id, query_tokens = query
             scores = bm25(query_tokens, args.k1, args.b)
             ranked_results = sorted(scores.items(), key=lambda x: x[1], reverse=True)
             dump_scores(query_id, ranked_results[:100], "{}".format(args.model), run_path)
 
-    if args.model == "ql":
+    elif args.model == "ql":
         for query in queries: 
             query_id, query_tokens = query
             scores = ql(query_tokens, args.mu)
@@ -403,12 +407,16 @@ if run_type == "batch":
 if run_type == "interactive":
     while True:
         query = input("Enter a query (ex 1, 5, 11, stop to end): ").lower()
+
         if query == "stop":
             print("run complete")
             break
-
+        
         else:
             qid = int(query)
+            if qid < 1 or qid > len(queries):
+                        print("Invalid inpit")
+                        continue
 
         if args.model == "tf-idf":
             query_id, query_tokens = queries[qid - 1]
@@ -418,13 +426,13 @@ if run_type == "interactive":
                         
         if args.model == "bm25":
             query_id, query_tokens = queries[qid - 1]
-            scores = tf_idf(query_tokens)
+            scores = bm25(query_tokens, args.k1, args.b)
             ranked_results = sorted(scores.items(), key=lambda x: x[1], reverse=True)
             dump_scores(query_id, ranked_results[:100], "{}".format(args.model), run_path)
 
         if args.model == "ql":
             query_id, query_tokens = queries[qid - 1]
-            scores = tf_idf(query_tokens)
+            scores = ql(query_tokens, args.mu)
             ranked_results = sorted(scores.items(), key=lambda x: x[1], reverse=True)
             dump_scores(query_id, ranked_results[:100], "{}".format(args.model), run_path)
 
