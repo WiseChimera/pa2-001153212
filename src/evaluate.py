@@ -1,4 +1,5 @@
 import json
+import math
 from pathlib import Path
 
 # File paths
@@ -46,7 +47,6 @@ def get_num_queries():
 # Compute metrics
 
 # Per-query
-# Precision@k
 # Precision@k
 def p_at_k(tag, qid, k):
     run = load_run_file(tag)
@@ -110,7 +110,46 @@ def map_at_100(tag):
 
     return sum(ap_scores) / len(ap_scores)
 
-# nDCG@10
+# DCG@10
+def DCG_at_10(tag, qid):
+    run = load_run_file(tag)
+    qrels = load_qrels_train_file()
+
+    dcg = 0
+
+    for rank, record in enumerate(run.get(qid, [])[:10], start=1):
+        doc_id = record["doc_id"]
+        rel = qrels.get(qid, {}).get(doc_id, 0)
+
+        dcg += (2**(rel - 1)) / math.log2(rank + 1)
+
+    return dcg
+
+
+# IDCG@10
+def IDCG_at_10(qid):
+    qrels = load_qrels_train_file()
+
+    # Sort relevance scores from highest to lowest
+    relevance_scores = sorted(qrels.get(qid, {}).values(), reverse=True)
+    idcg = 0
+
+    for rank, rel in enumerate(relevance_scores[:10], start=1):
+        idcg += (2**(rel - 1)) / math.log2(rank + 1)
+
+    return idcg
+
+
+# nDCG@10 = DCG@10 / IDCG@10
+def nDCG_at_10(tag, qid):
+    dcg = DCG_at_10(tag, qid)
+    idcg = IDCG_at_10(qid)
+
+    if idcg == 0:
+        return 0.0
+
+    return dcg / idcg
+
 # MRR
 def mrr(tag, qid):
     run = load_run_file(tag)
@@ -177,7 +216,7 @@ def avg_mrr(tag):
     for qid in run:
         if qid not in qrels:
             continue
-        ndcg = ndcg_at_10(tag, qid)
+        ndcg = nDCG_at_10(tag, qid)
         ndcg_scores.append(ndcg)
     return sum(ndcg_scores) / len(ndcg_scores)
 
@@ -221,6 +260,9 @@ print(AP_at_100("ql_2000", "t01"))
 
 print("MAP@100 using ql_2000:")
 print(map_at_100("ql_2000"))
+
+print("nDCG@10 of t01 using ql_2000:")
+print(nDCG_at_10("ql_2000", "t01"))
 
 print("MRR of t07 using ql_2000: " + str(mrr("ql_2000", "t07")))
 
