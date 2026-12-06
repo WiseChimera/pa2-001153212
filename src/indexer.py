@@ -58,8 +58,11 @@ def remove_boilerplate(tokens):
     # Remove stopwords and punctuation
     filtered_tokens = [token for token in tokens if token not in stop_words]
     # Remove non-alphanumeric tokens and tokens with special characters
-    patterns = [r'^[a-zA-Z0-9]+$', r'^[a-zA-Z0-9]+-[a-zA-Z0-9]+$', r'^[a-zA-Z0-9]+-[a-zA-Z0-9]+-[a-zA-Z0-9]+$']  
+    patterns = [r'^[a-zA-Z0-9]+$', r'^[a-zA-Z0-9]+-[a-zA-Z0-9]+$', r'^[a-zA-Z0-9]+-[a-zA-Z0-9]+-[a-zA-Z0-9]+$', r'^\d{1,2}/\d{1,2}/\d{2,4}$', r'^\d{3}-\d{3}-\d{4}$'] 
+    # Match patterns 
     filtered_tokens = [token for token in filtered_tokens if any(re.match(pattern, token) for pattern in patterns)]
+    # Remove purely numeric tokens
+    filtered_tokens = [token for token in filtered_tokens if (not token.isdigit() or len(token) == 4 and 1900 <= int(token) <= 2099)]
     return filtered_tokens
 
 # lemmetization
@@ -158,14 +161,14 @@ total_tokens = num_tokens
 # avgdl
 avgdl = total_tokens / num_docs 
 
-# index_bytes_on_disk
-index_bytes_on_disk = index_path.stat().st_size
+# size_on_disk
+size_on_disk = index_path.stat().st_size
 
-# build_seconds
-build_seconds = elapsed
+# build_time
+build_time = elapsed
 
 # preprocessing_configuration
 preprocessing_configuration = "stopwords removal, lowercase, enforce alphanumeric start, lemmatization"
 
 print("Dumping index statistics to json file")
-dump_stats(num_docs, num_terms, num_postings, total_tokens, avgdl, index_bytes_on_disk, build_seconds, preprocessing_configuration)
+dump_stats(num_docs, num_terms, num_postings, total_tokens, avgdl, size_on_disk, build_time, preprocessing_configuration)

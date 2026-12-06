@@ -1,7 +1,7 @@
 {
     "num_docs": 1965,
-    "num_terms": 28233,
-    "num_postings": 576822,
+    "num_terms": 27054,
+    "num_postings": 560742,
     "total_tokens": 1984011,
     "avgdl": 1009.6748091603054,
     "size_on_disk": 17765402,
