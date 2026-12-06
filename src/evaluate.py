@@ -14,6 +14,12 @@ eval_path.parent.mkdir(parents=True, exist_ok=True)
 
 topics_path = Path(__file__).parent.parent/"data"/"topics.jsonl"
 
+# Dump eval file
+def dump_eval_file(tag, per_query_metrics, avg_metrics):
+    with eval_path.open("a", encoding="utf-8") as eval_file:
+        record = {"tag": tag, "per_query_metrics": per_query_metrics, "average_metrics": avg_metrics}
+        eval_file.write(json.dumps(record, ensure_ascii=False) + "\n")
+
 # Read run file
 def load_run_file(tag):
     run_path = Path(__file__).parent.parent/"runs"/"{}".format(tag)
