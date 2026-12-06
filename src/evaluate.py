@@ -11,6 +11,8 @@ qrels_test_path.parent.mkdir(parents=True, exist_ok=True)
 eval_path = Path(__file__).parent.parent/"artifacts"/"eval.json"
 eval_path.parent.mkdir(parents=True, exist_ok=True)
 
+topics_path = Path(__file__).parent.parent/"data"/"topics.jsonl"
+
 # Read run file
 def load_run_file(tag):
     run_path = Path(__file__).parent.parent/"runs"/"{}".format(tag)
@@ -32,11 +34,73 @@ def load_qrels_train_file():
 
     return qrels_train
 
+
+def get_num_queries():
+    with topics_path.open("r", encoding="utf-8") as file:
+        return sum(1 for line in file)
+
 # Compute metrics
 
 # Per-query
-# P@10
-# MAP top 100
+# Precision@k
+def p_at_k(ranked_docs, query_qrels, k):
+    topk= ranked_docs[:k]
+    if not topk:
+            return 0.0
+    # For each doc in top 10, find relevant ones
+    relevant = 0
+    for doc in topk:
+        doc_id = doc["doc_id"]
+        if query_qrels.get(doc_id, 0) >= 1:
+            relevant += 1
+    # Calculate precision = relevant / num of doc (10)
+    return relevant / k
+
+# Precision@10
+def p_at_10(ranked_docs, query_qrels):
+    return p_at_k(ranked_docs, query_qrels, 10)
+
+# calculates AP@100
+def AP_at_100(ranked_docs, query_qrels):
+    top100 = ranked_docs[:100]
+    relevant = 0
+    precision_sum = 0
+    total_relevant = 0
+
+    for rank, doc in enumerate(top100, start = 1):
+        doc_id = doc["doc_id"]
+        if query_qrels.get(doc_id, 0) >= 1:
+            relevant += 1
+            precision_sum += p_at_k(ranked_docs, query_qrels, rank)
+
+    for relevant in query_qrels.values():
+        if relevant >= 1:
+            total_relevant += 1
+
+    if total_relevant == 0:
+        return 0.0
+    
+    return precision_sum / total_relevant
+
+# MAP (Mean Average Precision) @ 100
+def map_at_100(all_ranked_docs, all_query_qrels):
+    ap_scores = []
+
+    # runs AP@100 
+    for qid, all_ranked_docs in all_ranked_docs.items():
+        query_qrels = all_query_qrels.get(qid, {})
+        ap = AP_at_100(all_ranked_docs, query_qrels)
+        ap_scores.append(ap)
+
+    if not ap_scores:
+        return 0.0
+    
+    Q = len(ap_scores)
+    if Q == 0:
+        return 0.0
+    
+    return sum(ap_scores) / Q    
+
 # nDCG@10
 # MRR
 # judged@10
