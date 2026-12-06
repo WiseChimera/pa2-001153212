@@ -66,8 +66,11 @@ def remove_boilerplate(tokens):
     # Remove stopwords and punctuation
     filtered_tokens = [token for token in tokens if token not in stop_words]
     # Remove non-alphanumeric tokens and tokens with special characters
-    patterns = [r'^[a-zA-Z0-9]+$', r'^[a-zA-Z0-9]+-[a-zA-Z0-9]+$', r'^[a-zA-Z0-9]+-[a-zA-Z0-9]+-[a-zA-Z0-9]+$']  
+    patterns = [r'^[a-zA-Z0-9]+$', r'^[a-zA-Z0-9]+-[a-zA-Z0-9]+$', r'^[a-zA-Z0-9]+-[a-zA-Z0-9]+-[a-zA-Z0-9]+$', r'^\d{1,2}/\d{1,2}/\d{2,4}$', r'^\d{3}-\d{3}-\d{4}$'] 
+    # Match patterns 
     filtered_tokens = [token for token in filtered_tokens if any(re.match(pattern, token) for pattern in patterns)]
+    # Remove purely numeric tokens
+    filtered_tokens = [token for token in filtered_tokens if (not token.isdigit() or len(token) == 4 and 1900 <= int(token) <= 2099)]
     return filtered_tokens
 
 # lemmetization
