@@ -10,7 +10,7 @@ Name: Evan Horn - netid: 001146759 - EvanH0214
 
 
 ## 2. Contributions
-Darren Ni - BM25
+Darren Ni - BM25, metrics calculations
 
 Evan Horn - Corpus document preprocessing, Inverted index construction, TF-IDF, Query-Likelihood
 
