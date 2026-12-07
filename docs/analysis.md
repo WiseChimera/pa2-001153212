@@ -73,7 +73,7 @@ Most most significant differences are with ql_2000, which performs much better o
 
 ### Q5.a Which test queries fail worst, and why — diagnosed with evidence from your own system, specifically to each query?
 
-[placeholder]
+![alt text](image-6.png)
 
 ### Q5.b Implement one fix. What does it gain on the queries it targets, and what does it cost elsewhere?
 
