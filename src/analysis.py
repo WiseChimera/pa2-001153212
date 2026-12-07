@@ -403,7 +403,7 @@ def avg_mrr(run, qrels):
 
 # Q3.a How do TF-IDF, BM25, and query likelihood compare on the test topics, on P@10, MAP, nDCG@10, and MRR?
 def Q3a():
-    models = ["tf-idf", "bm25_1.2_0.75", "ql_2000"]
+    models = ["tf-idf", "bm25_1.6_0.75", "ql_1000"]
     qrels = load_qrels_test_file()
     # calculate & print metrics for each model over the qrels test 
     print(f"{'Model':<20} {'P@10':<12} {'MAP@100':<12} {'nDCG@10':<12} {'MRR':<12}")
@@ -419,7 +419,16 @@ def Q3a():
 
 # Q3.b Which differences are statistically significant, and how many queries account for each average difference?
 def Q3b():
-    return
+    models = ["tf-idf", "bm25_1.6_0.75", "ql_1000"]
+    qrels = load_qrels_test_file()
+    # calculate & print metrics for each model over the qrels test for specific queries
+    for qid in qrels:
+        print()
+        print(f"{'Model':<20} {'qid':<12} {'nDCG@10':<12}")
+        for tag in models:
+            run = load_run_file(tag)
+            ndcg = ndcg_at_10(run, qrels, qid)
+            print(f"{tag:<20} "f"{qid:<12} "f"{ndcg:<12.3f}")
 
 # Q4. Pool bias
 # What percent of top 10 documents have a judgement rating
@@ -498,7 +507,7 @@ def Q5a():
 def Q5b():
     return
 
-
+"""
 ## --Running Q1a--
 print("Running Q1a")
 Q1a()
@@ -516,7 +525,7 @@ Q2a()
 ## --Running Q2b--
 print("Running Q2b")
 Q2b()
-
+"""
 
 ## --Running Q3a--
 print("Running Q3a")
