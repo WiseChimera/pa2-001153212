@@ -29,3 +29,7 @@ Solution:
 Given equation for MAP: MAP = 1/Q (Cumulation of Average Precision scores across queries)
 
 Use:
+Asking for ideas on fixes to implement for Q5b
+
+Solution:
+"Title boosting" - "Relevant terms appearing in titles aren't given extra importance"

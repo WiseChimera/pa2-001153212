@@ -455,7 +455,7 @@ def avg_judged_at_10(run, qrels):
 
 # Q4.a What fraction of each model's top 10 was ever judged?
 def Q4a():
-    models = ["tf-idf", "bm25_1.2_0.75", "ql_2000"]
+    models = ["tf-idf", "bm25_1.6_0.75", "ql_1000"]
     qrels = load_qrels_test_file()
     print(f"{'Model':<20} {'Judged@10':<12}")
 
@@ -531,7 +531,6 @@ Q2b()
 print("Running Q3a")
 Q3a()
 
-
 ## --Running Q3b--
 print("Running Q3b")
 Q3b()
@@ -551,3 +550,4 @@ Q5a()
 ## --Running Q5b--
 print("Running Q5b")
 Q5b()
+
