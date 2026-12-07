@@ -68,6 +68,7 @@ Most most significant differences are with ql_2000, which performs much better o
 ### Q4.b What do you find when you judge 10 unjudged pages yourself, and what does that mean for your Q3 conclusions?
 
 ![alt text](image-5.png)
+![alt text](image-7.png)
 
 ## Q5. Failure analysis
 
