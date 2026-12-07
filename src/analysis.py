@@ -327,39 +327,44 @@ def Q4a():
     return
 
 # Q4.b What do you find when you judge 10 unjudged pages yourself, and what does that mean for your Q3 conclusions?
-# Gets first 10 unjudged documents in bm25_1.2_0.75
+# Gets first 10 unjudged documents in bm25_1.2_0.75, over qrels test
 def Q4b():
     tag = "bm25_1.2_0.75"
 
     run = load_run_file(tag)
     qrels = load_qrels_test_file()
-
     count = 0
-
-    for qid, ranked_docs in run.items():
-
-        query_qrels = qrels.get(qid, {})
+    for qid in qrels:
+        ranked_docs = run.get(qid, [])
+        query_qrels = qrels[qid]
 
         for record in ranked_docs[:10]:
-
             doc_id = record["doc_id"]
-
             if doc_id not in query_qrels:
-
                 print(f"QID: {qid} | Doc ID: {doc_id}")
-
                 count += 1
-
                 if count == 10:
                     return
-    return
 
 # Q5. Failure analysis
 # Q5.a Which test queries fail worst, and why — diagnosed with evidence from your own system, specifically to each query?
-# Q5.b Implement one fix. What does it gain on the queries it targets, and what does it cost elsewhere?
 def Q5a():
+    models = ["tf-idf", "bm25_1.2_0.75", "ql_2000"]
+    qrels = load_qrels_test_file()
+    # finds top 3 worst topics for the 3 models
+    for tag in models:
+        run = load_run_file(tag)
+        scores = []
+        for qid in qrels:
+            score = ndcg_at_10(run, qrels, qid)
+            scores.append((qid, score))
+        scores.sort(key=lambda x: x[1])
+        print(f"\nWorst topics for {tag}:")
+        for qid, score in scores[:3]:
+            print(f"QID: {qid} | nDCG@10: {score:.3f}")
     return
 
+# Q5.b Implement one fix. What does it gain on the queries it targets, and what does it cost elsewhere?
 def Q5b():
     return
 
@@ -396,8 +401,8 @@ print("Running Q4b")
 Q4b()
 
 ## --Running Q2a--
-print("Running Q2a")
-Q2a()
+print("Running Q5a")
+Q5a()
 
 ## --Running Q5b--
 print("Running Q5b")
