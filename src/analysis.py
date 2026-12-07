@@ -403,7 +403,7 @@ def avg_mrr(run, qrels):
 
 # Q3.a How do TF-IDF, BM25, and query likelihood compare on the test topics, on P@10, MAP, nDCG@10, and MRR?
 def Q3a():
-    models = ["tf-idf", "bm25_1.2_0.75", "ql_2000"]
+    models = ["tf-idf", "bm25_1.6_0.75", "ql_1000"]
     qrels = load_qrels_test_file()
     # calculate & print metrics for each model over the qrels test 
     print(f"{'Model':<20} {'P@10':<12} {'MAP@100':<12} {'nDCG@10':<12} {'MRR':<12}")
@@ -446,7 +446,7 @@ def avg_judged_at_10(run, qrels):
 
 # Q4.a What fraction of each model's top 10 was ever judged?
 def Q4a():
-    models = ["tf-idf", "bm25_1.2_0.75", "ql_2000"]
+    models = ["tf-idf", "bm25_1.6_0.75", "ql_1000"]
     qrels = load_qrels_test_file()
     print(f"{'Model':<20} {'Judged@10':<12}")
 
@@ -512,7 +512,6 @@ Q1b()
 print("Running Q2a")
 Q2a()
 
-"""
 ## --Running Q2b--
 print("Running Q2b")
 Q2b()
@@ -520,7 +519,7 @@ Q2b()
 
 ## --Running Q3a--
 print("Running Q3a")
-#Q3a()
+Q3a()
 
 ## --Running Q3b--
 print("Running Q3b")
@@ -541,4 +540,3 @@ Q5a()
 ## --Running Q5b--
 print("Running Q5b")
 Q5b()
-"""

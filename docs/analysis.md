@@ -61,11 +61,11 @@ Tuned:
 
 ### Q4.a What fraction of each model's top 10 was ever judged?
 
-[placeholder]
+It was 0.738, 0.524, and 0.871 for tf-idf, bm25_1.6_0.75, and ql_1000 respectively.
 
 ### Q4.b What do you find when you judge 10 unjudged pages yourself, and what does that mean for your Q3 conclusions?
 
-[placeholder]
+The 10 unjudged from bm25_1.6_0.75 (optimized parameters) 
 
 ## Q5. Failure analysis
 
