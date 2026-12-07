@@ -1,7 +1,6 @@
 import json
 import math
 from pathlib import Path
-
 # Create paths
 stats_path = Path(__file__).parent.parent/"artifacts"/"index_stats.json"
 stats_path.parent.mkdir(parents=True, exist_ok=True)
@@ -72,30 +71,26 @@ def Q2b():
 
 # Q3. Model comparison
 # Precision@k
-def p_at_k(tag, qid, k):
-    run = load_run_file(tag)
-    qrels = load_qrels_test_file()
-
+def p_at_k(run, qrels, qid, k):
     relevant = 0
 
     for record in run[qid][:k]:
         doc_id = record["doc_id"]
+
+        if qid not in qrels:
+            continue
 
         if qrels[qid].get(doc_id, 0) >= 1:
             relevant += 1
 
     return relevant / k
 
-
 # Precision@10
-def p_at_10(tag, qid):
-    return p_at_k(tag, qid, 10)
-
+def p_at_10(run, qrels, qid):
+    return p_at_k(run, qrels, qid, 10)
 
 # Average Precision@100
-def AP_at_100(tag, qid):
-    run = load_run_file(tag)
-    qrels = load_qrels_test_file()
+def AP_at_100(run, qrels, qid):
     relevant = 0
     precision_sum = 0
     query_qrels = qrels.get(qid, {})
@@ -113,20 +108,17 @@ def AP_at_100(tag, qid):
 
         if query_qrels.get(doc_id, 0) >= 1:
             relevant += 1
-            precision_sum += p_at_k(tag, qid, rank)
+            precision_sum += p_at_k(run, qrels, qid, rank)
 
     return precision_sum / total_relevant
 
-
 # MAP@100
-def map_at_100(tag):
-    run = load_run_file(tag)
-    qrels = load_qrels_test_file()
+def map_at_100(run, qrels):
     ap_scores = []
 
     for qid in run:
         if qid in qrels:
-            ap = AP_at_100(tag, qid)
+            ap = AP_at_100(run, qrels, qid)
             ap_scores.append(ap)
 
     if not ap_scores:
@@ -135,39 +127,34 @@ def map_at_100(tag):
     return sum(ap_scores) / len(ap_scores)
 
 # DCG@10
-def DCG_at_10(tag, qid):
-    run = load_run_file(tag)
-    qrels = load_qrels_test_file()
-
+def DCG_at_10(run, qrels, qid):
     dcg = 0
 
     for rank, record in enumerate(run.get(qid, [])[:10], start=1):
         doc_id = record["doc_id"]
         rel = qrels.get(qid, {}).get(doc_id, 0)
 
-        dcg += (2**(rel - 1)) / math.log2(rank + 1)
+        dcg += (2**rel - 1) / math.log2(rank + 1)
 
     return dcg
 
 
 # IDCG@10
-def IDCG_at_10(qid):
-    qrels = load_qrels_test_file()
-
+def IDCG_at_10(qrels, qid):
     # Sort relevance scores from highest to lowest
     relevance_scores = sorted(qrels.get(qid, {}).values(), reverse=True)
     idcg = 0
 
     for rank, rel in enumerate(relevance_scores[:10], start=1):
-        idcg += (2**(rel - 1)) / math.log2(rank + 1)
+        idcg += (2**rel - 1) / math.log2(rank + 1)
 
     return idcg
 
 
 # nDCG@10 = DCG@10 / IDCG@10
-def nDCG_at_10(tag, qid):
-    dcg = DCG_at_10(tag, qid)
-    idcg = IDCG_at_10(qid)
+def ndcg_at_10(run, qrels, qid):
+    dcg = DCG_at_10(run, qrels, qid)
+    idcg = IDCG_at_10(qrels, qid)
 
     if idcg == 0:
         return 0.0
@@ -175,17 +162,15 @@ def nDCG_at_10(tag, qid):
     return dcg / idcg
 
 # MRR
-def mrr(tag, qid):
-    run = load_run_file(tag)
-    qrels = load_qrels_test_file()
-    # Read run file
-    # load qrels file
+def mrr(run, qrels, qid):
     # For each document starting at rank 1
     # determine if it is relevant through qrels.train
     # loop until first relevant document is found
     # divide 1 / rank of first relevant document
     for rank, record in enumerate(run[qid], start=1):
         doc_id = record["doc_id"]
+        if qid not in qrels:
+            continue
         if qrels[qid].get(doc_id, 0) > 0:
             rr = 1/rank
             break
@@ -193,12 +178,65 @@ def mrr(tag, qid):
         rr = 0
 
     return rr
+    
+# judged@10
+# What percent of top 10 documents have a judgement rating
+def judged_at_10(run, qrels, qid):
+    judged = 0
+    for record in run[qid][:10]:
+        doc_id = record["doc_id"]
+        if qid not in qrels:
+            continue
+        if doc_id in qrels[qid]:
+            judged += 1
+
+    return judged / 10
+
+# Averaged
+# P@10
+def avg_p_at_10(run, qrels):
+    p_scores = []
+    for qid in run:
+        if qid not in qrels:
+            continue
+        p = p_at_10(run, qrels, qid)
+        p_scores.append(p)
+    return sum(p_scores) / len(p_scores)
+
+# nDCG@10
+def avg_ndcg_at_10(run, qrels):
+    ndcg_scores = []
+    for qid in run:
+        if qid not in qrels:
+            continue
+        ndcg = ndcg_at_10(run, qrels, qid)
+        ndcg_scores.append(ndcg)
+    return sum(ndcg_scores) / len(ndcg_scores)
+
+# MRR
+def avg_mrr(run, qrels):
+    rr_scores = []
+    for qid in run:
+        if qid not in qrels:
+            continue
+        rr = mrr(run, qrels, qid)
+        rr_scores.append(rr)
+    return sum(rr_scores) / len(rr_scores)
 
 # Q3.a How do TF-IDF, BM25, and query likelihood compare on the test topics, on P@10, MAP, nDCG@10, and MRR?
 def Q3a():
-    models = {"tf-idf", "bm25", "ql"}
+    models = ["tf-idf", "bm25_1.2_0.75", "ql_2000"]
     qrels = load_qrels_test_file()
     # calculate & print metrics for each model over the qrels test 
+    print(f"{'Model':<20} {'P@10':<12} {'MAP@100':<12} {'nDCG@10':<12} {'MRR':<12}")
+    for tag in models:
+        run = load_run_file(tag)
+        p = avg_p_at_10(run, qrels)
+        map_score = map_at_100(run, qrels)
+        ndcg = avg_ndcg_at_10(run, qrels)
+        mrr = avg_mrr(run, qrels)
+        print(f"{tag:<20} "f"{p:<12.3f} "f"{map_score:<12.3f} "f"{ndcg:<12.3f} "f"{mrr:<12.3f}")
+
     return
 
 # Q3.b Which differences are statistically significant, and how many queries account for each average difference?
@@ -206,12 +244,66 @@ def Q3b():
     return
 
 # Q4. Pool bias
+# What percent of top 10 documents have a judgement rating
+def judged_at_10(run, qrels, qid):
+    judged = 0
+    for record in run[qid][:10]:
+        doc_id = record["doc_id"]
+        if qid not in qrels:
+            continue
+        if doc_id in qrels[qid]:
+            judged += 1
+
+    return judged / 10
+
+# judged@10
+def avg_judged_at_10(run, qrels):
+    judged_scores = []
+    for qid in run:
+        if qid not in qrels:
+            continue
+        judged = judged_at_10(run, qrels, qid)
+        judged_scores.append(judged)
+    return sum(judged_scores) / len(judged_scores)
+
 # Q4.a What fraction of each model's top 10 was ever judged?
-# Q4.b What do you find when you judge 10 unjudged pages yourself, and what does that mean for your Q3 conclusions?
 def Q4a():
+    models = ["tf-idf", "bm25_1.2_0.75", "ql_2000"]
+    qrels = load_qrels_test_file()
+    print(f"{'Model':<20} {'Judged@10':<12}")
+
+    for tag in models:
+        run = load_run_file(tag)
+        judged_score = avg_judged_at_10(run, qrels)
+        print(f"{tag:<20} {judged_score:.3f}")
     return
 
+# Q4.b What do you find when you judge 10 unjudged pages yourself, and what does that mean for your Q3 conclusions?
+# Gets first 10 unjudged documents in bm25_1.2_0.75
 def Q4b():
+    tag = "bm25_1.2_0.75"
+
+    run = load_run_file(tag)
+    qrels = load_qrels_test_file()
+
+    count = 0
+
+    for qid, ranked_docs in run.items():
+
+        query_qrels = qrels.get(qid, {})
+
+        for record in ranked_docs[:10]:
+
+            doc_id = record["doc_id"]
+
+            if doc_id not in query_qrels:
+
+                print(f"QID: {qid} | Doc ID: {doc_id}")
+
+                count += 1
+
+                if count == 10:
+                    return
     return
 
 # Q5. Failure analysis
@@ -225,7 +317,7 @@ def Q5b():
 
 ## --Running Q1a--
 print("Running Q1a")
-Q1a()
+#Q1a()
 
 ## --Running Q1b--
 print("Running Q1b")
@@ -241,7 +333,7 @@ Q2b()
 
 ## --Running Q3a--
 print("Running Q3a")
-Q3a()
+#Q3a()
 
 ## --Running Q3b--
 print("Running Q3b")

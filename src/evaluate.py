@@ -127,7 +127,7 @@ def DCG_at_10(run, qrels, qid):
         doc_id = record["doc_id"]
         rel = qrels.get(qid, {}).get(doc_id, 0)
 
-        dcg += (2**(rel - 1)) / math.log2(rank + 1)
+        dcg += (2**rel - 1) / math.log2(rank + 1)
 
     return dcg
 
@@ -139,7 +139,7 @@ def IDCG_at_10(qrels, qid):
     idcg = 0
 
     for rank, rel in enumerate(relevance_scores[:10], start=1):
-        idcg += (2**(rel - 1)) / math.log2(rank + 1)
+        idcg += (2**rel - 1) / math.log2(rank + 1)
 
     return idcg
 
