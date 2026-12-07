@@ -506,22 +506,23 @@ Q1a()
 ## --Running Q1b--
 print("Running Q1b")
 Q1b()
-"""
+
 
 ## --Running Q2a--
 print("Running Q2a")
 Q2a()
 
-"""
+
 ## --Running Q2b--
 print("Running Q2b")
 Q2b()
-
+"""
 
 ## --Running Q3a--
 print("Running Q3a")
-#Q3a()
+Q3a()
 
+"""
 ## --Running Q3b--
 print("Running Q3b")
 Q3b()
