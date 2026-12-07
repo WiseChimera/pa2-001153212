@@ -1,6 +1,9 @@
 import json
 import math
 from pathlib import Path
+import matplotlib.pyplot as plt
+import numpy as np
+
 # Create paths
 stats_path = Path(__file__).parent.parent/"artifacts"/"index_stats.json"
 stats_path.parent.mkdir(parents=True, exist_ok=True)
@@ -15,6 +18,9 @@ eval_path = Path(__file__).parent.parent/"artifacts"/"eval.json"
 eval_path.parent.mkdir(parents=True, exist_ok=True)
 
 topics_path = Path(__file__).parent.parent/"data"/"topics.jsonl"
+
+heaps_path = Path(__file__).parent.parent/"data"/"heaps.jsonl"
+heaps_path.parent.mkdir(parents=True, exist_ok=True)
 
 def load_qrels_test_file():
     qrels = {}
@@ -40,6 +46,22 @@ def load_run_file(tag):
             run[qid].append(record)
     return run
 
+def load_heaps_file():
+    V_values = []
+    T_values = []
+    with open(heaps_path, "r", encoding="utf-8") as heaps_file:
+        for line in heaps_file:
+
+            entry = json.loads(line)
+
+            V = entry[1][1][0]
+            T = entry[1][1][1]
+
+            V_values.append(V)
+            T_values.append(T)
+
+    return V_values, T_values
+
 # Q1. Index statistics
 # Q1.a How large is your index — vocabulary size, number of postings, size on disk — and how long does it take to build?
 # Q1.b Does vocabulary growth follow Heaps' law on this corpus? What are the fitted parameters?
@@ -57,6 +79,32 @@ def Q1a():
     print(f"Build time: {build_time}")
 
 def Q1b():
+    V_values, T_values = load_heaps_file()
+
+    log_V = np.log(V_values)
+    log_T = np.log(T_values)
+
+    beta, log_K = np.polyfit(log_T, log_V, 1)
+    K = np.exp(log_K)
+
+    print("K =", K)
+    print("beta =", beta)
+
+    plt.scatter(log_T, log_V, s=10)
+
+    plt.plot(
+        log_T,
+        beta * log_T + log_K,
+        color="red",
+        label=f"V = {K:.2f} T^{beta:.2f}"
+    )
+
+    plt.xlabel("log(T)")
+    plt.ylabel("log(V)")
+    plt.title("Heaps' Law")
+    plt.legend()
+
+    plt.show()
     return
 
 
