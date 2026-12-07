@@ -2,17 +2,46 @@
 
 ### Q1.a How large is your index — vocabulary size, number of postings, size on disk — and how long does it take to build?
 
-[placeholder]
+Vocab size: 27054
+Number of postings: 560742
+Size on disk: 17286697
+Build time: 116.94686220004223
 
 ### Q1.b Does vocabulary growth follow Heaps' law on this corpus? What are the fitted parameters?
 
-[placeholder]
+Vocabulary growth generally follows Heaps' law, particularly for higher values for unique and total terms. For the fitted parameters, b is within the normal range, however k is below the rang.
+
+Fitted parameters:
+    K = 4.206
+    b = 0.625
+
+![alt text](image.png)
 
 ## Q2. Parameter tuning
 
 ### Q2.a How sensitive are BM25 (k1, b) and query likelihood (μ) to their parameters on the train topics?
 
-[placeholder]
+For BM25, the k1 values are much less sensitive than the b values, which range up to 0.3 in a single incremend of 0.25. Based on the data, the highest nDCG@10 values come from a b value of 0.75 and a k1 value of 1.6. The nDCG@10 value consistently increases as k1 increases, so higher values for k1 may lead to better results. The best result appeared at b = 0.75 and k1 = 1.6.
+![alt text](image-1.png)
+
+Default:
+    Train: 0.453
+    Test:  0.406
+Tuned:
+    Train: 0.458
+    Test:  0.408
+
+For QL, the average nDCG@10 values decreased as mu values increased. In the range 1000 <= mu >= 3000, the highest nDCG@10 value appears at mu = 1000, which is the best setting.
+![alt text](image-2.png)
+
+Default:
+    Train: 0.698
+    Test:  0.748
+Tuned:
+    Train: 0.745
+    Test:  0.729
+
+
 
 ### Q2.b How much of the gain from tuning survives on the test topics, and why?
 

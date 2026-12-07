@@ -267,13 +267,12 @@ for qid in run:
     per_query_metrics[qid].append("Judged@10: " + str(judged_at_10(run, qrels, qid)))
 
 # Find average_metrics
-avg_metrics = {}
-avg_metrics[qid] = []
-avg_metrics[qid].append("Average P@10: " + str(avg_p_at_10(run, qrels)))
-avg_metrics[qid].append("Average MAP@100: " + str(avg_map_at_100(run, qrels)))
-avg_metrics[qid].append("Average nDCG@10: " + str(avg_ndcg_at_10(run, qrels)))
-avg_metrics[qid].append("Average MRR: " + str(avg_mrr(run, qrels)))
-avg_metrics[qid].append("Average Judged@10: " + str(avg_judged_at_10(run, qrels)))
+avg_metrics = []
+avg_metrics.append("Average P@10: " + str(avg_p_at_10(run, qrels)))
+avg_metrics.append("Average MAP@100: " + str(avg_map_at_100(run, qrels)))
+avg_metrics.append("Average nDCG@10: " + str(avg_ndcg_at_10(run, qrels)))
+avg_metrics.append("Average MRR: " + str(avg_mrr(run, qrels)))
+avg_metrics.append("Average Judged@10: " + str(avg_judged_at_10(run, qrels)))
 
 # Dump into eval file
 dump_eval_file(tag, qrels_file, per_query_metrics, avg_metrics)

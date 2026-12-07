@@ -71,7 +71,7 @@ def Q1a():
         vocab_size = stats["num_terms"]
         num_postings = stats["num_postings"]
         size_on_disk = stats["size_on_disk"]
-        build_time = stats["build_time"]
+        build_time = stats["build_seconds"]
 
     print(f"Vocab size: {vocab_size}")
     print(f"Number of postings: {num_postings}")
@@ -107,15 +107,145 @@ def Q1b():
     plt.show()
     return
 
-
 # Q2. Parameter tuning
 # Q2.a How sensitive are BM25 (k1, b) and query likelihood (μ) to their parameters on the train topics?
 # Q2.b How much of the gain from tuning survives on the test topics, and why?
 def Q2a():
-    return
+    # BM25
+    evaluations = []
+    decoder = json.JSONDecoder()
+    with open(eval_path, "r", encoding="utf-8") as f:
+        text = f.read()
+    pos = 0
+    while pos < len(text):
+        while pos < len(text) and text[pos].isspace():
+            pos += 1
+        if pos >= len(text):
+            break
+        obj, pos = decoder.raw_decode(text, pos)
+        evaluations.append(obj)
+
+    heatmap_data = {}
+    for result in evaluations:
+        tag = result["tag"]
+        if not tag.startswith("bm25_"):
+            continue
+        _, k1, b = tag.split("_")
+        k1 = float(k1)
+        b = float(b)
+        ndcg = float(result["average_metrics"][2].split(": ")[1])
+
+        heatmap_data[(b, k1)] = ndcg
+
+    k1_values = sorted(
+    set(k1 for _, k1 in heatmap_data.keys()))
+
+    b_values = sorted(
+        set(b for b, _ in heatmap_data.keys())
+    )
+
+    matrix = np.zeros(
+        (len(b_values), len(k1_values))
+    )
+
+    for i, b in enumerate(b_values):
+        for j, k1 in enumerate(k1_values):
+            matrix[i, j] = heatmap_data[(b, k1)]
+
+    plt.figure(figsize=(8, 5))
+
+    plt.imshow(
+        matrix,
+        origin="lower",
+        aspect="auto",
+        cmap="viridis"
+    )
+
+    plt.colorbar(label="Average nDCG@10")
+
+    plt.xticks(
+        range(len(k1_values)),
+        k1_values
+    )
+
+    plt.yticks(
+        range(len(b_values)),
+        b_values
+    )
+
+    # Add nDCG value to each cell
+    for i in range(len(b_values)):
+        for j in range(len(k1_values)):
+
+            plt.text(
+                j,                  # x-position
+                i,                  # y-position
+                f"{matrix[i, j]:.3f}",
+                ha="center",
+                va="center",
+                color="white"
+            )
+
+    plt.xlabel("k1")
+    plt.ylabel("b")
+    plt.title("BM25 Parameter Sensitivity on Train Topics")
+
+    plt.show()
 
 def Q2b():
-    return
+    evaluations = []
+    decoder = json.JSONDecoder()
+    with open(eval_path, "r", encoding="utf-8") as f:
+        text = f.read()
+    pos = 0
+    while pos < len(text):
+        while pos < len(text) and text[pos].isspace():
+            pos += 1
+        if pos >= len(text):
+            break
+        obj, pos = decoder.raw_decode(text, pos)
+        evaluations.append(obj)
+
+    mu_values = []
+    ndcg_values = []
+
+    for result in evaluations:
+
+        tag = result["tag"]
+
+        if not tag.startswith("ql_"):
+            continue
+
+        mu = int(tag.split("_")[1])
+
+        ndcg = float(
+            result["average_metrics"][2]
+            .split(": ")[1]
+        )
+
+        mu_values.append(mu)
+        ndcg_values.append(ndcg)
+
+        pairs = sorted(
+        zip(mu_values, ndcg_values))
+
+    mu_values = [x[0] for x in pairs]
+    ndcg_values = [x[1] for x in pairs]
+
+    plt.figure(figsize=(8, 5))
+
+    plt.plot(mu_values, ndcg_values, marker="o")
+
+    for mu, ndcg in zip(mu_values, ndcg_values):
+        plt.text(mu, ndcg, f"{ndcg:.3f}", ha="center", va="bottom")
+
+    plt.xlabel("μ")
+    plt.ylabel("Average nDCG@10")
+    plt.title("Query Likelihood Sensitivity on Train Topics")
+
+    plt.grid(True)
+
+    plt.show()
 
 # Q3. Model comparison
 # Precision@k
@@ -368,21 +498,25 @@ def Q5a():
 def Q5b():
     return
 
+"""
 ## --Running Q1a--
 print("Running Q1a")
-#Q1a()
+Q1a()
 
 ## --Running Q1b--
 print("Running Q1b")
 Q1b()
+"""
 
 ## --Running Q2a--
 print("Running Q2a")
 Q2a()
 
+"""
 ## --Running Q2b--
 print("Running Q2b")
 Q2b()
+
 
 ## --Running Q3a--
 print("Running Q3a")
@@ -407,3 +541,4 @@ Q5a()
 ## --Running Q5b--
 print("Running Q5b")
 Q5b()
+"""
