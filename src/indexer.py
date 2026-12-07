@@ -28,9 +28,13 @@ corpus_path.parent.mkdir(parents=True, exist_ok=True)
 stats_path = Path(__file__).parent.parent/"artifacts"/"index_stats.json"
 stats_path.parent.mkdir(parents=True, exist_ok=True)
 
+heaps_path = Path(__file__).parent.parent/"data"/"heaps.jsonl"
+heaps_path.parent.mkdir(parents=True, exist_ok=True)
+
 # Clear files from previous builds
 index_path.write_text("", encoding="utf-8")
 stats_path.write_text("", encoding="utf-8")
+heaps_path.write_text("", encoding="utf-8")
 
 # Dump index to json file
 def dump_index(postings_list):
@@ -44,6 +48,13 @@ def dump_stats(num_docs, num_terms, num_postings, total_tokens, avgdl, index_byt
     with stats_path.open("w", encoding="utf-8") as stats_file:
         record = {"num_docs": num_docs, "num_terms": num_terms, "num_postings": num_postings, "total_tokens": total_tokens, "avgdl": avgdl, "size_on_disk": index_bytes_on_disk, "build_seconds": build_seconds, "preprocessing_configuration": preprocessing_configuration}
         json.dump(record, stats_file, ensure_ascii=False, indent=4)
+
+# Dump heaps file
+def dump_heaps(heaps_points):
+    with heaps_path.open("w", encoding="utf-8") as heaps_file:
+        for i, (doc_id, values) in enumerate(heaps_points.items()):
+            point = [i, [doc_id, values]]
+            heaps_file.write(json.dumps(point) + "\n")
 
 # Identify stopwords - list adjustable as needed
 stop_words = set(stopwords.words('english'))
@@ -105,9 +116,12 @@ def create_term_dictionary(tokens):
 # Postings list - (doc_id, tf, [positions])
 postings_list = {}
 def add_to_postings_list(tokens, doc_id):
+    unique = 0
+    total = 0
     for position, token in enumerate(tokens):
         if token not in postings_list:
             postings_list[token] = []
+            unique += 1
         # Check if the token already has an entry for this doc_id
         existing_entry = next((entry for entry in postings_list[token] if entry[0] == doc_id), None)
         if existing_entry:
@@ -115,13 +129,17 @@ def add_to_postings_list(tokens, doc_id):
             existing_entry[2].append(position)  # Append position
         else:
             postings_list[token].append([doc_id, 1, [position]])  # New entry: [doc_id, tf, [positions]]
-    return postings_list
+        total += 1
+    return unique, total
 
 # Open corpus file and process each document
 
 start_time = time.perf_counter()
 num_tokens = 0
 num_docs = 0
+unique_terms = 0
+total_terms = 0
+heaps_points = {}
 with corpus_path.open("r", encoding="utf-8") as corpus_file:
     for line in(corpus_file):
         doc = json.loads(line)
@@ -132,8 +150,11 @@ with corpus_path.open("r", encoding="utf-8") as corpus_file:
         filtered_tokens = remove_boilerplate(tokens)
         lemmatized_tokens = lemmatize_tokens(filtered_tokens)
         term_dict = create_term_dictionary(lemmatized_tokens)
-        add_to_postings_list(lemmatized_tokens, doc_id)
+        unique, total = add_to_postings_list(lemmatized_tokens, doc_id)
+        unique_terms += unique
+        total_terms += total
         num_docs += 1
+        heaps_points[doc_id] = [unique_terms, total_terms]
         print(f"Processed document ID: {doc_id}")
 
 elapsed = time.perf_counter() - start_time
@@ -172,3 +193,6 @@ preprocessing_configuration = "stopwords removal, lowercase, enforce alphanumeri
 
 print("Dumping index statistics to json file")
 dump_stats(num_docs, num_terms, num_postings, total_tokens, avgdl, size_on_disk, build_time, preprocessing_configuration)
+
+print("Dumping heaps file")
+dump_heaps(heaps_points)

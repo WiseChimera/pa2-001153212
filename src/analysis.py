@@ -1,11 +1,66 @@
 import json
+import math
 from pathlib import Path
+import matplotlib.pyplot as plt
+import numpy as np
 
 # Create paths
 stats_path = Path(__file__).parent.parent/"artifacts"/"index_stats.json"
 stats_path.parent.mkdir(parents=True, exist_ok=True)
 
+qrels_train_path = Path(__file__).parent.parent/"data"/"qrels.train.txt"
+qrels_train_path.parent.mkdir(parents=True, exist_ok=True)
 
+qrels_test_path = Path(__file__).parent.parent/"data"/"qrels.test.txt"
+qrels_test_path.parent.mkdir(parents=True, exist_ok=True)
+
+eval_path = Path(__file__).parent.parent/"artifacts"/"eval.json"
+eval_path.parent.mkdir(parents=True, exist_ok=True)
+
+topics_path = Path(__file__).parent.parent/"data"/"topics.jsonl"
+
+heaps_path = Path(__file__).parent.parent/"data"/"heaps.jsonl"
+heaps_path.parent.mkdir(parents=True, exist_ok=True)
+
+def load_qrels_test_file():
+    qrels = {}
+    with open(qrels_test_path, "r", encoding="utf-8") as qrels_test_file:
+        for line in qrels_test_file:
+            qid, place_holder, doc_id, rel = line.strip().split()
+            if qid not in qrels:
+                qrels[qid] = {}
+            qrels[qid][doc_id] = int(rel)
+    return qrels
+
+def load_run_file(tag):
+    run_path = Path(__file__).parent.parent/"runs"/"{}".format(tag)
+    run_path.parent.mkdir(parents=True, exist_ok=True)
+
+    run = {}
+    with run_path.open("r", encoding="utf-8") as run_file:
+        for line in run_file:
+            record = json.loads(line)
+            qid = record["qid"]
+            if qid not in run:
+                run[qid] = []
+            run[qid].append(record)
+    return run
+
+def load_heaps_file():
+    V_values = []
+    T_values = []
+    with open(heaps_path, "r", encoding="utf-8") as heaps_file:
+        for line in heaps_file:
+
+            entry = json.loads(line)
+
+            V = entry[1][1][0]
+            T = entry[1][1][1]
+
+            V_values.append(V)
+            T_values.append(T)
+
+    return V_values, T_values
 
 # Q1. Index statistics
 # Q1.a How large is your index — vocabulary size, number of postings, size on disk — and how long does it take to build?
@@ -16,7 +71,7 @@ def Q1a():
         vocab_size = stats["num_terms"]
         num_postings = stats["num_postings"]
         size_on_disk = stats["size_on_disk"]
-        build_time = stats["build_time"]
+        build_time = stats["build_seconds"]
 
     print(f"Vocab size: {vocab_size}")
     print(f"Number of postings: {num_postings}")
@@ -24,45 +79,426 @@ def Q1a():
     print(f"Build time: {build_time}")
 
 def Q1b():
-    return
+    V_values, T_values = load_heaps_file()
 
+    log_V = np.log(V_values)
+    log_T = np.log(T_values)
+
+    beta, log_K = np.polyfit(log_T, log_V, 1)
+    K = np.exp(log_K)
+
+    print("K =", K)
+    print("beta =", beta)
+
+    plt.scatter(log_T, log_V, s=10)
+
+    plt.plot(
+        log_T,
+        beta * log_T + log_K,
+        color="red",
+        label=f"V = {K:.2f} T^{beta:.2f}"
+    )
+
+    plt.xlabel("log(T)")
+    plt.ylabel("log(V)")
+    plt.title("Heaps' Law")
+    plt.legend()
+
+    plt.show()
+    return
 
 # Q2. Parameter tuning
 # Q2.a How sensitive are BM25 (k1, b) and query likelihood (μ) to their parameters on the train topics?
 # Q2.b How much of the gain from tuning survives on the test topics, and why?
 def Q2a():
-    return
+    # BM25
+    evaluations = []
+    decoder = json.JSONDecoder()
+    with open(eval_path, "r", encoding="utf-8") as f:
+        text = f.read()
+    pos = 0
+    while pos < len(text):
+        while pos < len(text) and text[pos].isspace():
+            pos += 1
+        if pos >= len(text):
+            break
+        obj, pos = decoder.raw_decode(text, pos)
+        evaluations.append(obj)
+
+    heatmap_data = {}
+    for result in evaluations:
+        tag = result["tag"]
+        if not tag.startswith("bm25_"):
+            continue
+        _, k1, b = tag.split("_")
+        k1 = float(k1)
+        b = float(b)
+        ndcg = float(result["average_metrics"][2].split(": ")[1])
+
+        heatmap_data[(b, k1)] = ndcg
+
+    k1_values = sorted(
+    set(k1 for _, k1 in heatmap_data.keys()))
+
+    b_values = sorted(
+        set(b for b, _ in heatmap_data.keys())
+    )
+
+    matrix = np.zeros(
+        (len(b_values), len(k1_values))
+    )
+
+    for i, b in enumerate(b_values):
+        for j, k1 in enumerate(k1_values):
+            matrix[i, j] = heatmap_data[(b, k1)]
+
+    plt.figure(figsize=(8, 5))
+
+    plt.imshow(
+        matrix,
+        origin="lower",
+        aspect="auto",
+        cmap="viridis"
+    )
+
+    plt.colorbar(label="Average nDCG@10")
+
+    plt.xticks(
+        range(len(k1_values)),
+        k1_values
+    )
+
+    plt.yticks(
+        range(len(b_values)),
+        b_values
+    )
+
+    # Add nDCG value to each cell
+    for i in range(len(b_values)):
+        for j in range(len(k1_values)):
+
+            plt.text(
+                j,                  # x-position
+                i,                  # y-position
+                f"{matrix[i, j]:.3f}",
+                ha="center",
+                va="center",
+                color="white"
+            )
+
+    plt.xlabel("k1")
+    plt.ylabel("b")
+    plt.title("BM25 Parameter Sensitivity on Train Topics")
+
+    plt.show()
 
 def Q2b():
-    return
+    evaluations = []
+    decoder = json.JSONDecoder()
+    with open(eval_path, "r", encoding="utf-8") as f:
+        text = f.read()
+    pos = 0
+    while pos < len(text):
+        while pos < len(text) and text[pos].isspace():
+            pos += 1
+        if pos >= len(text):
+            break
+        obj, pos = decoder.raw_decode(text, pos)
+        evaluations.append(obj)
+
+    mu_values = []
+    ndcg_values = []
+
+    for result in evaluations:
+
+        tag = result["tag"]
+
+        if not tag.startswith("ql_"):
+            continue
+
+        mu = int(tag.split("_")[1])
+
+        ndcg = float(
+            result["average_metrics"][2]
+            .split(": ")[1]
+        )
+
+        mu_values.append(mu)
+        ndcg_values.append(ndcg)
+
+        pairs = sorted(
+        zip(mu_values, ndcg_values))
+
+    mu_values = [x[0] for x in pairs]
+    ndcg_values = [x[1] for x in pairs]
+
+    plt.figure(figsize=(8, 5))
+
+    plt.plot(mu_values, ndcg_values, marker="o")
+
+    for mu, ndcg in zip(mu_values, ndcg_values):
+        plt.text(mu, ndcg, f"{ndcg:.3f}", ha="center", va="bottom")
+
+    plt.xlabel("μ")
+    plt.ylabel("Average nDCG@10")
+    plt.title("Query Likelihood Sensitivity on Train Topics")
+
+    plt.grid(True)
+
+    plt.show()
 
 # Q3. Model comparison
+# Precision@k
+def p_at_k(run, qrels, qid, k):
+    relevant = 0
+
+    for record in run[qid][:k]:
+        doc_id = record["doc_id"]
+
+        if qid not in qrels:
+            continue
+
+        if qrels[qid].get(doc_id, 0) >= 1:
+            relevant += 1
+
+    return relevant / k
+
+# Precision@10
+def p_at_10(run, qrels, qid):
+    return p_at_k(run, qrels, qid, 10)
+
+# Average Precision@100
+def AP_at_100(run, qrels, qid):
+    relevant = 0
+    precision_sum = 0
+    query_qrels = qrels.get(qid, {})
+
+    total_relevant = 0
+    for rel in query_qrels.values():
+        if rel >= 1:
+            total_relevant += 1
+
+    if total_relevant == 0:
+        return 0.0
+
+    for rank, record in enumerate(run.get(qid, [])[:100], start=1):
+        doc_id = record["doc_id"]
+
+        if query_qrels.get(doc_id, 0) >= 1:
+            relevant += 1
+            precision_sum += p_at_k(run, qrels, qid, rank)
+
+    return precision_sum / total_relevant
+
+# MAP@100
+def map_at_100(run, qrels):
+    ap_scores = []
+
+    for qid in run:
+        if qid in qrels:
+            ap = AP_at_100(run, qrels, qid)
+            ap_scores.append(ap)
+
+    if not ap_scores:
+        return 0.0
+
+    return sum(ap_scores) / len(ap_scores)
+
+# DCG@10
+def DCG_at_10(run, qrels, qid):
+    dcg = 0
+
+    for rank, record in enumerate(run.get(qid, [])[:10], start=1):
+        doc_id = record["doc_id"]
+        rel = qrels.get(qid, {}).get(doc_id, 0)
+
+        dcg += (2**rel - 1) / math.log2(rank + 1)
+
+    return dcg
+
+
+# IDCG@10
+def IDCG_at_10(qrels, qid):
+    # Sort relevance scores from highest to lowest
+    relevance_scores = sorted(qrels.get(qid, {}).values(), reverse=True)
+    idcg = 0
+
+    for rank, rel in enumerate(relevance_scores[:10], start=1):
+        idcg += (2**rel - 1) / math.log2(rank + 1)
+
+    return idcg
+
+
+# nDCG@10 = DCG@10 / IDCG@10
+def ndcg_at_10(run, qrels, qid):
+    dcg = DCG_at_10(run, qrels, qid)
+    idcg = IDCG_at_10(qrels, qid)
+
+    if idcg == 0:
+        return 0.0
+
+    return dcg / idcg
+
+# MRR
+def mrr(run, qrels, qid):
+    # For each document starting at rank 1
+    # determine if it is relevant through qrels.train
+    # loop until first relevant document is found
+    # divide 1 / rank of first relevant document
+    for rank, record in enumerate(run[qid], start=1):
+        doc_id = record["doc_id"]
+        if qid not in qrels:
+            continue
+        if qrels[qid].get(doc_id, 0) > 0:
+            rr = 1/rank
+            break
+    else:
+        rr = 0
+
+    return rr
+    
+# judged@10
+# What percent of top 10 documents have a judgement rating
+def judged_at_10(run, qrels, qid):
+    judged = 0
+    for record in run[qid][:10]:
+        doc_id = record["doc_id"]
+        if qid not in qrels:
+            continue
+        if doc_id in qrels[qid]:
+            judged += 1
+
+    return judged / 10
+
+# Averaged
+# P@10
+def avg_p_at_10(run, qrels):
+    p_scores = []
+    for qid in run:
+        if qid not in qrels:
+            continue
+        p = p_at_10(run, qrels, qid)
+        p_scores.append(p)
+    return sum(p_scores) / len(p_scores)
+
+# nDCG@10
+def avg_ndcg_at_10(run, qrels):
+    ndcg_scores = []
+    for qid in run:
+        if qid not in qrels:
+            continue
+        ndcg = ndcg_at_10(run, qrels, qid)
+        ndcg_scores.append(ndcg)
+    return sum(ndcg_scores) / len(ndcg_scores)
+
+# MRR
+def avg_mrr(run, qrels):
+    rr_scores = []
+    for qid in run:
+        if qid not in qrels:
+            continue
+        rr = mrr(run, qrels, qid)
+        rr_scores.append(rr)
+    return sum(rr_scores) / len(rr_scores)
+
 # Q3.a How do TF-IDF, BM25, and query likelihood compare on the test topics, on P@10, MAP, nDCG@10, and MRR?
-# Q3.b Which differences are statistically significant, and how many queries account for each average difference?
 def Q3a():
+    models = ["tf-idf", "bm25_1.2_0.75", "ql_2000"]
+    qrels = load_qrels_test_file()
+    # calculate & print metrics for each model over the qrels test 
+    print(f"{'Model':<20} {'P@10':<12} {'MAP@100':<12} {'nDCG@10':<12} {'MRR':<12}")
+    for tag in models:
+        run = load_run_file(tag)
+        p = avg_p_at_10(run, qrels)
+        map_score = map_at_100(run, qrels)
+        ndcg = avg_ndcg_at_10(run, qrels)
+        mrr = avg_mrr(run, qrels)
+        print(f"{tag:<20} "f"{p:<12.3f} "f"{map_score:<12.3f} "f"{ndcg:<12.3f} "f"{mrr:<12.3f}")
+
     return
 
+# Q3.b Which differences are statistically significant, and how many queries account for each average difference?
 def Q3b():
     return
 
 # Q4. Pool bias
+# What percent of top 10 documents have a judgement rating
+def judged_at_10(run, qrels, qid):
+    judged = 0
+    for record in run[qid][:10]:
+        doc_id = record["doc_id"]
+        if qid not in qrels:
+            continue
+        if doc_id in qrels[qid]:
+            judged += 1
+
+    return judged / 10
+
+# judged@10
+def avg_judged_at_10(run, qrels):
+    judged_scores = []
+    for qid in run:
+        if qid not in qrels:
+            continue
+        judged = judged_at_10(run, qrels, qid)
+        judged_scores.append(judged)
+    return sum(judged_scores) / len(judged_scores)
+
 # Q4.a What fraction of each model's top 10 was ever judged?
-# Q4.b What do you find when you judge 10 unjudged pages yourself, and what does that mean for your Q3 conclusions?
 def Q4a():
+    models = ["tf-idf", "bm25_1.2_0.75", "ql_2000"]
+    qrels = load_qrels_test_file()
+    print(f"{'Model':<20} {'Judged@10':<12}")
+
+    for tag in models:
+        run = load_run_file(tag)
+        judged_score = avg_judged_at_10(run, qrels)
+        print(f"{tag:<20} {judged_score:.3f}")
     return
 
+# Q4.b What do you find when you judge 10 unjudged pages yourself, and what does that mean for your Q3 conclusions?
+# Gets first 10 unjudged documents in bm25_1.2_0.75, over qrels test
 def Q4b():
-    return
+    tag = "bm25_1.2_0.75"
+
+    run = load_run_file(tag)
+    qrels = load_qrels_test_file()
+    count = 0
+    for qid in qrels:
+        ranked_docs = run.get(qid, [])
+        query_qrels = qrels[qid]
+
+        for record in ranked_docs[:10]:
+            doc_id = record["doc_id"]
+            if doc_id not in query_qrels:
+                print(f"QID: {qid} | Doc ID: {doc_id}")
+                count += 1
+                if count == 10:
+                    return
 
 # Q5. Failure analysis
 # Q5.a Which test queries fail worst, and why — diagnosed with evidence from your own system, specifically to each query?
-# Q5.b Implement one fix. What does it gain on the queries it targets, and what does it cost elsewhere?
 def Q5a():
+    models = ["tf-idf", "bm25_1.2_0.75", "ql_2000"]
+    qrels = load_qrels_test_file()
+    # finds top 3 worst topics for the 3 models
+    for tag in models:
+        run = load_run_file(tag)
+        scores = []
+        for qid in qrels:
+            score = ndcg_at_10(run, qrels, qid)
+            scores.append((qid, score))
+        scores.sort(key=lambda x: x[1])
+        print(f"\nWorst topics for {tag}:")
+        for qid, score in scores[:3]:
+            print(f"QID: {qid} | nDCG@10: {score:.3f}")
     return
 
+# Q5.b Implement one fix. What does it gain on the queries it targets, and what does it cost elsewhere?
 def Q5b():
     return
 
+"""
 ## --Running Q1a--
 print("Running Q1a")
 Q1a()
@@ -71,22 +507,26 @@ Q1a()
 print("Running Q1b")
 Q1b()
 
+
 ## --Running Q2a--
 print("Running Q2a")
 Q2a()
+
 
 ## --Running Q2b--
 print("Running Q2b")
 Q2b()
 
+
 ## --Running Q3a--
 print("Running Q3a")
 Q3a()
 
+
 ## --Running Q3b--
 print("Running Q3b")
 Q3b()
-
+"""
 ## --Running Q4a--
 print("Running Q4a")
 Q4a()
@@ -96,8 +536,8 @@ print("Running Q4b")
 Q4b()
 
 ## --Running Q2a--
-print("Running Q2a")
-Q2a()
+print("Running Q5a")
+Q5a()
 
 ## --Running Q5b--
 print("Running Q5b")

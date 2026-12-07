@@ -19,3 +19,13 @@ Purely numeric tokens make up over 3000 terms in postings list, and many are not
 
 Solution:
 filtered_tokens = [token for token in filtered_tokens if (not token.isdigit() or len(token) == 4 and 1900 <= int(token) <= 2099)]
+
+Darren:
+
+Use:
+figuring out MAP
+
+Solution:
+Given equation for MAP: MAP = 1/Q (Cumulation of Average Precision scores across queries)
+
+Use:

@@ -127,7 +127,7 @@ def DCG_at_10(run, qrels, qid):
         doc_id = record["doc_id"]
         rel = qrels.get(qid, {}).get(doc_id, 0)
 
-        dcg += (2**(rel - 1)) / math.log2(rank + 1)
+        dcg += (2**rel - 1) / math.log2(rank + 1)
 
     return dcg
 
@@ -139,7 +139,7 @@ def IDCG_at_10(qrels, qid):
     idcg = 0
 
     for rank, rel in enumerate(relevance_scores[:10], start=1):
-        idcg += (2**(rel - 1)) / math.log2(rank + 1)
+        idcg += (2**rel - 1) / math.log2(rank + 1)
 
     return idcg
 
@@ -267,13 +267,12 @@ for qid in run:
     per_query_metrics[qid].append("Judged@10: " + str(judged_at_10(run, qrels, qid)))
 
 # Find average_metrics
-avg_metrics = {}
-avg_metrics[qid] = []
-avg_metrics[qid].append("Average P@10: " + str(avg_p_at_10(run, qrels)))
-avg_metrics[qid].append("Average MAP@100: " + str(avg_map_at_100(run, qrels)))
-avg_metrics[qid].append("Average nDCG@10: " + str(avg_ndcg_at_10(run, qrels)))
-avg_metrics[qid].append("Average MRR: " + str(avg_mrr(run, qrels)))
-avg_metrics[qid].append("Average Judged@10: " + str(avg_judged_at_10(run, qrels)))
+avg_metrics = []
+avg_metrics.append("Average P@10: " + str(avg_p_at_10(run, qrels)))
+avg_metrics.append("Average MAP@100: " + str(avg_map_at_100(run, qrels)))
+avg_metrics.append("Average nDCG@10: " + str(avg_ndcg_at_10(run, qrels)))
+avg_metrics.append("Average MRR: " + str(avg_mrr(run, qrels)))
+avg_metrics.append("Average Judged@10: " + str(avg_judged_at_10(run, qrels)))
 
 # Dump into eval file
 dump_eval_file(tag, qrels_file, per_query_metrics, avg_metrics)

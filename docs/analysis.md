@@ -2,31 +2,62 @@
 
 ### Q1.a How large is your index — vocabulary size, number of postings, size on disk — and how long does it take to build?
 
-[placeholder]
+Vocab size: 27054
+Number of postings: 560742
+Size on disk: 17286697
+Build time: 116.94686220004223
 
 ### Q1.b Does vocabulary growth follow Heaps' law on this corpus? What are the fitted parameters?
 
-[placeholder]
+Vocabulary growth generally follows Heaps' law, particularly for higher values for unique and total terms. For the fitted parameters, b is just above the normal range, however k is below the range.
+
+Fitted parameters:
+    K = 4.206
+    b = 0.625
+
+![alt text](image.png)
 
 ## Q2. Parameter tuning
 
 ### Q2.a How sensitive are BM25 (k1, b) and query likelihood (μ) to their parameters on the train topics?
 
-[placeholder]
+For BM25, the k1 values are much less sensitive than the b values, which range up to 0.3 in a single incremend of 0.25. Based on the data, the highest nDCG@10 values come from a b value of 0.75 and a k1 value of 1.6. The nDCG@10 value consistently increases as k1 increases, so higher values for k1 may lead to better results. The best result appeared at b = 0.75 and k1 = 1.6.
+![alt text](image-1.png)
+
+Default:
+    Train: 0.453
+    Test:  0.406
+Tuned:
+    Train: 0.458
+    Test:  0.408
+
+For QL, the average nDCG@10 values decreased as mu values increased. In the range 1000 <= mu >= 3000, the highest nDCG@10 value appears at mu = 1000, which is the best setting.
+![alt text](image-2.png)
+
+Default:
+    Train: 0.698
+    Test:  0.748
+Tuned:
+    Train: 0.745
+    Test:  0.729
 
 ### Q2.b How much of the gain from tuning survives on the test topics, and why?
 
-[placeholder]
+BM25:
+For the test and train datasets, both the default and tuned models fell by about the same amount. This still left the tuned model higher, although the gap closed significantly. Based on the other values around the tuned value, it is not a particularly sharp optimum, as it is only slightly ahead of other parameters.
+
+QL:
+Between both models, tuned fell with the test set while the default value rose significantly. With the train set, the tuned model represents a high peak as the graph appears to slowly approach 0 as the value of mu increases.
 
 ## Q3. Model comparison
 
 ### Q3.a How do TF-IDF, BM25, and query likelihood compare on the test topics, on P@10, MAP, nDCG@10, and MRR?
 
-[placeholder]
+![alt text](image-3.png)
 
 ### Q3.b Which differences are statistically significant, and how many queries account for each average difference?
 
-[placeholder]
+Most most significant differences are with ql_2000, which performs much better on each metric than the other two models. Each model uses all 55 queries.
 
 ## Q4. Pool bias
 
