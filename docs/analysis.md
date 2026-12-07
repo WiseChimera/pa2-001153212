@@ -7,15 +7,19 @@ Number of postings: 560742
 Size on disk: 17286697
 Build time: 116.94686220004223
 
+Although other variables remain consistent, build time changes between runs.
+
 ### Q1.b Does vocabulary growth follow Heaps' law on this corpus? What are the fitted parameters?
 
-Vocabulary growth generally follows Heaps' law, particularly for higher values for unique and total terms. For the fitted parameters, b is just above the normal range, however k is below the range.
+Vocabulary growth losely follows Heaps' law on the corpus. For tracking vocabulary growth, the number of distinct terms as well as the total number of terms are tracked for each document and summed as the index is built. In general, the measured vocabulary approaches Heaps' law more as it increases, indicating that residuals of the earlier points on the graph are due to lack of documents searched.
+
+![alt text](image.png)
 
 Fitted parameters:
     K = 4.206
     b = 0.625
 
-![alt text](image.png)
+The b value found is just above the typical range for English. From the other evidence, this number is likely caused by the small set of documents, as many unqiue words are found initially but the corpus does not have enough to push the b value into the normal range.
 
 ## Q2. Parameter tuning
 

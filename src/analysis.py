@@ -498,7 +498,7 @@ def Q5a():
 def Q5b():
     return
 
-"""
+
 ## --Running Q1a--
 print("Running Q1a")
 Q1a()
@@ -526,7 +526,7 @@ Q3a()
 ## --Running Q3b--
 print("Running Q3b")
 Q3b()
-"""
+
 ## --Running Q4a--
 print("Running Q4a")
 Q4a()
