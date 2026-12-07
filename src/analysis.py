@@ -279,32 +279,24 @@ def Q4a():
     return
 
 # Q4.b What do you find when you judge 10 unjudged pages yourself, and what does that mean for your Q3 conclusions?
-# Gets first 10 unjudged documents in bm25_1.2_0.75
+# Gets first 10 unjudged documents in bm25_1.2_0.75, over qrels test
 def Q4b():
     tag = "bm25_1.2_0.75"
 
     run = load_run_file(tag)
     qrels = load_qrels_test_file()
-
     count = 0
-
-    for qid, ranked_docs in run.items():
-
-        query_qrels = qrels.get(qid, {})
+    for qid in qrels:
+        ranked_docs = run.get(qid, [])
+        query_qrels = qrels[qid]
 
         for record in ranked_docs[:10]:
-
             doc_id = record["doc_id"]
-
             if doc_id not in query_qrels:
-
                 print(f"QID: {qid} | Doc ID: {doc_id}")
-
                 count += 1
-
                 if count == 10:
                     return
-    return
 
 # Q5. Failure analysis
 # Q5.a Which test queries fail worst, and why — diagnosed with evidence from your own system, specifically to each query?
@@ -348,7 +340,7 @@ print("Running Q4b")
 Q4b()
 
 ## --Running Q2a--
-print("Running Q2a")
+print("Running Q5a")
 Q2a()
 
 ## --Running Q5b--
