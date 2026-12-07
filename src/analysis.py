@@ -16,7 +16,7 @@ def Q1a():
         vocab_size = stats["num_terms"]
         num_postings = stats["num_postings"]
         size_on_disk = stats["size_on_disk"]
-        build_time = stats["build_time"]
+        build_time = stats["build_seconds"]
 
     print(f"Vocab size: {vocab_size}")
     print(f"Number of postings: {num_postings}")
