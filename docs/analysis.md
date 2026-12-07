@@ -25,17 +25,20 @@ The b value found is just above the typical range for English. From the other ev
 
 ### Q2.a How sensitive are BM25 (k1, b) and query likelihood (μ) to their parameters on the train topics?
 
-For BM25, the k1 values are much less sensitive than the b values, which range up to 0.3 in a single incremend of 0.25. Based on the data, the highest nDCG@10 values come from a b value of 0.75 and a k1 value of 1.6. The nDCG@10 value consistently increases as k1 increases, so higher values for k1 may lead to better results. The best result appeared at b = 0.75 and k1 = 1.6.
+BM25:
+In order to find the optimal values for k1 and b for BM25, a range of values were tested with k1 values between 0.8 and 1.6 incremented by 0.2, and b values between 0.25 and 1.25 incremented by 0.25. All combinations of these values were tested, with the best model having a k1 of 1.6 and b of 0.75. Although these parameters give the highest nDCG@10 value, it is not particularly high compared to other values tested, indicating a broader plateau of values. Along with this, values appear to increase as k1 increases, meaning that a more optimal value may exist beyond the range of values tested.
 ![alt text](image-1.png)
 
-Default:
+Default: (k1: 1.2, b: 0.75)
     Train: 0.453
     Test:  0.406
-Tuned:
+Tuned: (k1: 1.6, b: 0.75)
     Train: 0.458
     Test:  0.408
 
-For QL, the average nDCG@10 values decreased as mu values increased. In the range 1000 <= mu >= 3000, the highest nDCG@10 value appears at mu = 1000, which is the best setting.
+QL:
+Different mu values had a much more promient effect on nDCG@10 for Query Likelihood. Mu values between 1000 and 3000 were tested with increments of 500, and the most optimal value found was mu of 1000. The optimum at this point indicates a sharp peak in the train optimum, where values strictly decrease as mu values increase.
+
 ![alt text](image-2.png)
 
 Default:
@@ -48,10 +51,10 @@ Tuned:
 ### Q2.b How much of the gain from tuning survives on the test topics, and why?
 
 BM25:
-For the test and train datasets, both the default and tuned models fell by about the same amount. This still left the tuned model higher, although the gap closed significantly. Based on the other values around the tuned value, it is not a particularly sharp optimum, as it is only slightly ahead of other parameters.
+For the test dataset, both the default and tuned  models decreased by about the same amount. This indicates that the model generally performed worse on the test set than on the train set. Although the tuned model still performs slightly better than the default parameters, the gap in nDCG@10 scores closed slightly between datasets.
 
 QL:
-Between both models, tuned fell with the test set while the default value rose significantly. With the train set, the tuned model represents a high peak as the graph appears to slowly approach 0 as the value of mu increases.
+Between both models, tuned fell with the test set while the default value rose significantly. This difference indicates that the tuned value for mu was overfitted to the train data, as it did not maintain effectiveness when switching to the test set.
 
 ## Q3. Model comparison
 
