@@ -33,7 +33,7 @@ Since the evaluate stage uses the precreated queries with human judgement rankin
 The file is run with both a run tag as well as a query set. The tags are accepted in the same format as they are written in "runs/", and only existing run files can be evaluated. The query datasets are split between 'train' and 'test', and these are the options for the qrels parameter. For example 'python evaluate.py --run bm25_1.2_0.75 --qrels train'.
 
 ## 2. Group Members
-Name: Darren Ni - netid: 001153212 - WiseChimera
+Name: Darren Ni - netid: dni1 - WiseChimera
 
 
 Name: Evan Horn - netid: ehorn6 - EvanH0214
