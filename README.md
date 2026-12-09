@@ -13,6 +13,8 @@ It requires no parameters, and when it is run it preprocesses and creates an inv
 The search file contains each of the ranking models: TF-IDF, BM25, and Query Likelihood. The run statement includes the model as the first parameter with the '--model' tag followed by any model specific parameters. The last parameter in all models is the run type, designated by '--type', which selects either an interactive run where specific topics are inputted or a batch run which runs every topic. 
 For example, 'python search.py --model bm25 --k1 1.2 --b 0.75 --type batch
 
+If the batch type is selected, then the chosen model will be run over all pregenerated topics, however if the interactive mode is interactive, it will accept a user query and rank documents which best answer that information need.
+
 The search file runs based on the index created by indexer.py, and as such must be run after the indexer file. It also utilizes the list of given queries and ranks all documents within the corpus using each search model.
 
 The TF-IDF model is run with only the model and type as parameters. It is run through the command: 'python search.py --model tf-idf --type <type>' where type can be interative or batch.
@@ -24,7 +26,11 @@ Query Likelihood is run with the parameter mu, which is a non-negative integer v
 Once the search file is run, it stores the result as a run file under the 'runs/' folder with a tag corresponding to the model and model parameters used seperated by underscores, such as 'bm25_1.2_0.75'. Interactive and batch runs are not distinguished, and running a run using the same tag as an existing run will replace the old one. 
 
 ### 1.3. Evaluate
+The evaluate file runs over a given run file, evaluating each topic within that file across 5 metrics: Precision at 10, Mean Average Precision at 100, normative Discounted Cumulative Gain, Mean Recipricol Rank, and Judged at 10. These metrics are each calculated per query as well as averaged across all queries in a run file. 
 
+Since the evaluate stage uses the precreated queries with human judgement rankings as a comparison, the program is not able to evaluate interactive user queries.
+
+The file is run with both a run tag as well as a query set. The tags are accepted in the same format as they are written in "runs/", and only existing run files can be evaluated. The query datasets are split between 'train' and 'test', and these are the options for the qrels parameter. For example 'python evaluate.py --run bm25_1.2_0.75 --qrels train'.
 
 ## 2. Group Members
 Name: Darren Ni - netid: 001153212 - WiseChimera
