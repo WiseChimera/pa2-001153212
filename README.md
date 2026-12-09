@@ -7,7 +7,7 @@ Each of the main three files is run seperately, and uses a different run stateme
 
 ### 1.1. Indexer
 The indexer is run with a simple run command using the name of the file, indexer.py.
-It requires no parameters, and when it is run it preprocesses and creates an inverted index for the given KSU webpages corpus. The result is stored in index.json, where all terms are sorted alphabetically.
+It requires no parameters, and when it is run it preprocesses and creates an inverted index for the given KSU webpages corpus. The result is stored in index.json, where all terms are sorted alphabetically. The file is run with the line 'python indexer.py'
 
 ### 1.2. Search
 The search file contains each of the ranking models: TF-IDF, BM25, and Query Likelihood. The run statement includes the model as the first parameter with the '--model' tag followed by any model specific parameters. The last parameter in all models is the run type, designated by '--type', which selects either an interactive run where specific topics are inputted or a batch run which runs every topic. 

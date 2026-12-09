@@ -1,6 +1,7 @@
 import json
 import math
 from pathlib import Path
+import argparse
 
 # File paths
 qrels_train_path = Path(__file__).parent.parent/"data"/"qrels.train.txt"
@@ -243,15 +244,35 @@ def write_eval_file(run_tag, qrels_file, avg_metrics, per_query_metrics):
     with eval_path.open("a", encoding="utf-8") as eval_file:
         eval_file.write(json.dumps(record, ensure_ascii=False) + "\n")
 
+# Accept user commandline input
+parser = argparse.ArgumentParser(description="Evaluate Run")
+parser.add_argument("--run", type=str, help="Run tag")
+parser.add_argument("--qrels", type=float, help="Train or test")
+args = parser.parse_args()
+
 # Select run file 
-tag = input("Select run file (ex bm25_1.2_0.75): ")
-run = load_run_file(tag)
+if not args.run:
+    while True:
+        try:
+            args.run = input("Select run file (ex bm25_1.2_0.75): ")
+            break
+        except ValueError:
+            print("Invalid input")
 
 # Select qrels file
-qrels_file = input("Select qrels file (train/test): ").lower()
-if qrels_file == "train":
+if not args.qrels:
+    while True:
+        try:
+            args.qrels = input("Select qrels file (train/test): ").lower()
+            break
+        except ValueError:
+            print("Invalid input")
+
+# Load selected run and qrels files
+run = load_run_file(args.run)
+if args.qrels == "train":
     qrels = load_qrels_train_file()
-if qrels_file == "test":
+if args.qrels == "test":
     qrels = load_qrels_test_file()
 
 # Find per_query_metrics
