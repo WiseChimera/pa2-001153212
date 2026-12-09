@@ -296,4 +296,4 @@ avg_metrics.append("Average MRR: " + str(avg_mrr(run, qrels)))
 avg_metrics.append("Average Judged@10: " + str(avg_judged_at_10(run, qrels)))
 
 # Dump into eval file
-dump_eval_file(tag, qrels_file, per_query_metrics, avg_metrics)
+dump_eval_file(args.run, args.qrels, per_query_metrics, avg_metrics)

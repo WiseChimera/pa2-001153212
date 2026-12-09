@@ -10,10 +10,10 @@ The indexer is run with a simple run command using the name of the file, indexer
 It requires no parameters, and when it is run it preprocesses and creates an inverted index for the given KSU webpages corpus. The result is stored in index.json, where all terms are sorted alphabetically. The file is run with the line 'python indexer.py'
 
 ### 1.2. Search
-The search file contains each of the ranking models: TF-IDF, BM25, and Query Likelihood. The run statement includes the model as the first parameter with the '--model' tag followed by any model specific parameters. The last parameter in all models is the run type, designated by '--type', which selects either an interactive run where specific topics are inputted or a batch run which runs every topic. 
+The search file contains each of the ranking models: TF-IDF, BM25, and Query Likelihood. The run statement includes the model as the first parameter with the '--model' tag followed by any model specific parameters. The last parameter in all models is the run type, designated by '--type', which selects either an interactive run where a user query is inputted or a batch run which runs every predetermined query. 
 For example, 'python search.py --model bm25 --k1 1.2 --b 0.75 --type batch
 
-If the batch type is selected, then the chosen model will be run over all pregenerated topics, however if the interactive mode is interactive, it will accept a user query and rank documents which best answer that information need.
+If the batch type is selected, then the chosen model will be run over all pregenerated topics, however if the interactive mode is selected, it will accept a user query and rank documents which best answer the precieved information need.
 
 The search file runs based on the index created by indexer.py, and as such must be run after the indexer file. It also utilizes the list of given queries and ranks all documents within the corpus using each search model.
 
@@ -23,7 +23,7 @@ BM25 is run with k1 and b values as parameters, which are both non-negative floa
 
 Query Likelihood is run with the parameter mu, which is a non-negative integer value. For example, 'python search.py --model ql --mu (mu) --type (type)'.
 
-Once the search file is run, it stores the result as a run file under the 'runs/' folder with a tag corresponding to the model and model parameters used seperated by underscores, such as 'bm25_1.2_0.75'. Interactive and batch runs are not distinguished, and running a run using the same tag as an existing run will replace the old one. 
+Once the search file is run, it stores the result as a run file under the 'runs/' folder. For a batch search, a tag corresponding to the model and model parameters used seperated by underscores, such as 'bm25_1.2_0.75', is given as the name of the run file. Interactive searches are saved as 'user_query_#', wher '#' represents a number starting at 1. If user query run files are deleted, the new run will fill in the first empty slot found.
 
 ### 1.3. Evaluate
 The evaluate file runs over a given run file, evaluating each topic within that file across 5 metrics: Precision at 10, Mean Average Precision at 100, normative Discounted Cumulative Gain, Mean Recipricol Rank, and Judged at 10. These metrics are each calculated per query as well as averaged across all queries in a run file. 
@@ -53,7 +53,6 @@ remaining tokens lemmatized
 
 ## 5. TF_IDF
 The tf-idf model chosen is lnc.ltc
-
 
 ## 6. BM25
 In order to deal with negative IDF values for common terms, a value of 1 was added within the log. This is to prevent an error of BM25 assigning a value of 0 for multiple topics.

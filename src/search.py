@@ -28,6 +28,9 @@ stats_path.parent.mkdir(parents=True, exist_ok=True)
 query_path = Path(__file__).parent.parent/"data"/"queries.json"
 query_path.parent.mkdir(parents=True, exist_ok=True)
 
+corpus_path = Path(__file__).parent.parent/"data"/"corpus.jsonl"
+corpus_path.parent.mkdir(parents=True, exist_ok=True)
+
 # Dump queries to JSON file
 def dump_queries(queries):
     with query_path.open("w", encoding="utf-8") as query_file:
@@ -43,6 +46,29 @@ def dump_scores(query_id, ranked_results, tag, run_path):
         with run_path.open("a", encoding="utf-8") as run_file:
             run_file.write(json.dumps(record, ensure_ascii=False) + "\n")
         rank += 1
+
+# Dump user queries into run file
+def dump_user_scores(ranked_results_with_metadata, query_terms, run_path):
+    rank = 1
+    for doc_id, score, title, URL in ranked_results_with_metadata:
+        record = {"doc_id": doc_id, "score": score, "title": title, "URL": URL, "query-term snippet": query_terms}
+        with run_path.open("a", encoding="utf-8") as run_file:
+            run_file.write(json.dumps(record, ensure_ascii=False) + "\n")
+        rank += 1
+
+# Look up corpus to match doc_id with title and URL
+def load_document_metadata():
+    metadata = {}
+    with corpus_path.open("r", encoding="utf-8") as corpus_file:
+        for line in corpus_file:
+            doc = json.loads(line)
+
+            metadata[doc["doc_id"]] = {
+                "title": doc["title"],
+                "url": doc["url"]
+            }
+
+    return metadata
         
 # Query preprocessing
 
@@ -88,6 +114,13 @@ def lemmatize_tokens(tokens):
         lemmatized_tokens.append(lemmatized_token)
 
     return lemmatized_tokens
+
+# Process query
+def process_user_query(query):
+    query_tokens = tokenize_text(query)
+    filtered_query_tokens = remove_boilerplate(query_tokens)
+    lemmatized_query_tokens = lemmatize_tokens(filtered_query_tokens)
+    return lemmatized_query_tokens
 
 # Fetch queries and preprocess
 def query_preprocessing():
@@ -375,22 +408,23 @@ elif args.model == "ql":
 if not args.type:
     while(True):
         try:
-            args.type = input("Enter run type (Interactive or Batch): ").lower
+            args.type = input("Enter run type (Interactive or Batch): ").lower()
             if not ((args.type == "interactive") or (args.type == "batch")):
                 print("Invalid model")
                 continue
             else:
                 break
         except ValueError:
-            print("Invalud input")
-
-# Clear existing run with this exact tag
-run_path.write_text("", encoding="utf-8")
+            print("Invalid input")
 
 # Batch
 # Run model on all queries
 # Format each 
 if args.type == "batch":
+
+    # Clear existing run with this exact tag
+    run_path.write_text("", encoding="utf-8")
+
     if args.model == "tf-idf":
         for query in queries: 
             query_id, query_tokens = query
@@ -417,38 +451,52 @@ if args.type == "batch":
 # Interactive selection
 # Pick one query at a time until user chooses to stop
 if args.type == "interactive":
+
+    # Create run path for single run
+    user_run_count = 1
     while True:
-        query = input("Enter a query (ex 1, 5, 11, stop to end): ").lower()
+        run_path = Path(__file__).parent.parent/"runs"/"user_run_{}".format(user_run_count)
+        if run_path.is_file():
+            user_run_count += 1
+        else:
+            break
+
+    run_path = Path(__file__).parent.parent/"runs"/"user_run_{}".format(user_run_count)
+    run_path.parent.mkdir(parents=True, exist_ok=True)  
+
+    # Load document metadata to match doc_id with title and URL
+    metadata = load_document_metadata()
+
+    while True:
+        query = input("Enter a query (ex main campus location) or stop to end: ").lower()
 
         if query == "stop":
             print("run complete")
             break
-        
-        else:
-            qid = int(query)
-            if qid < 1 or qid > len(queries):
-                        print("Invalid inpit")
-                        continue
 
+        # Preprocess user query
+        query_terms = process_user_query(query)
+        
         if args.model == "tf-idf":
-            query_id, query_tokens = queries[qid - 1]
-            scores = tf_idf(query_tokens)
+            scores = tf_idf(query_terms)
             ranked_results = sorted(scores.items(), key=lambda x: x[1], reverse=True)
-            dump_scores(query_id, ranked_results[:100], "{}".format(args.model), run_path)
                         
         if args.model == "bm25":
-            query_id, query_tokens = queries[qid - 1]
-            scores = bm25(query_tokens, args.k1, args.b)
+            scores = bm25(query_terms, args.k1, args.b)
             ranked_results = sorted(scores.items(), key=lambda x: x[1], reverse=True)
-            dump_scores(query_id, ranked_results[:100], "{}".format(args.model), run_path)
 
         if args.model == "ql":
-            query_id, query_tokens = queries[qid - 1]
-            scores = ql(query_tokens, args.mu)
+            scores = ql(query_terms, args.mu)
             ranked_results = sorted(scores.items(), key=lambda x: x[1], reverse=True)
-            dump_scores(query_id, ranked_results[:100], "{}".format(args.model), run_path)
+
+        ranked_results_with_metadata = []
+
+        for doc_id, score in ranked_results[:100]:
+            title = metadata.get(doc_id, {}).get("title", "")
+            url = metadata.get(doc_id, {}).get("url", "")
+
+            ranked_results_with_metadata.append((doc_id, score, title, url))
+
+        dump_user_scores(ranked_results_with_metadata, query_terms, run_path)
 
         time.sleep(1)
-
-
-
