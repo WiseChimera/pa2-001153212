@@ -17,11 +17,11 @@ If the batch type is selected, then the chosen model will be run over all pregen
 
 The search file runs based on the index created by indexer.py, and as such must be run after the indexer file. It also utilizes the list of given queries and ranks all documents within the corpus using each search model.
 
-The TF-IDF model is run with only the model and type as parameters. It is run through the command: 'python search.py --model tf-idf --type <type>' where type can be interative or batch.
+The TF-IDF model is run with only the model and type as parameters. It is run through the command: 'python search.py --model tf-idf --type (type)' where type can be interative or batch.
 
-BM25 is run with k1 and b values as parameters, which are both non-negative float values. It is run with 'python search.py --model bm25 --k1 <k1> --b <b> --type <type>', where k1 and b must follow the given restrictions, and type retains the same two values.
+BM25 is run with k1 and b values as parameters, which are both non-negative float values. It is run with 'python search.py --model bm25 --k1 (k1) --b (b) --type (type)', where k1 and b must follow the given restrictions, and type retains the same two values.
 
-Query Likelihood is run with the parameter mu, which is a non-negative integer value. For example, 'python search.py --model ql --mu <mu> --type <type>'.
+Query Likelihood is run with the parameter mu, which is a non-negative integer value. For example, 'python search.py --model ql --mu (mu) --type (type)'.
 
 Once the search file is run, it stores the result as a run file under the 'runs/' folder with a tag corresponding to the model and model parameters used seperated by underscores, such as 'bm25_1.2_0.75'. Interactive and batch runs are not distinguished, and running a run using the same tag as an existing run will replace the old one. 
 
