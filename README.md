@@ -23,3 +23,7 @@ remaining tokens lemmatized
 
 ## 5. TF_IDF
 The tf-idf model chosen is lnc.ltc
+
+
+## 6. BM25
+In order to deal with negative IDF values for common terms, a value of 1 was added within the log. This is to prevent an error of BM25 assigning a value of 0 for multiple topics.

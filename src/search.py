@@ -233,7 +233,7 @@ def bm25(query_tokens, k1, b):
         if term not in df:
             continue
         # Calculate IDF
-        idf = math.log((N_bm25 - df[term] + 0.5) / (df[term] + 0.5))
+        idf = math.log(1 + (N_bm25 - df[term] + 0.5) / (df[term] + 0.5))
 
         # Retrieve postings for the term
         postings = postings_list.get(term, [])
