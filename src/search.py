@@ -51,7 +51,7 @@ def dump_scores(query_id, ranked_results, tag, run_path):
 def dump_user_scores(ranked_results_with_metadata, query_terms, run_path):
     rank = 1
     for doc_id, score, title, URL in ranked_results_with_metadata:
-        record = {"doc_id": doc_id, "score": score, "title": title, "URL": URL, "query-term snippet": query_terms}
+        record = {"rank": rank, "doc_id": doc_id, "score": score, "title": title, "URL": URL, "query-term snippet": query_terms}
         with run_path.open("a", encoding="utf-8") as run_file:
             run_file.write(json.dumps(record, ensure_ascii=False) + "\n")
         rank += 1
@@ -451,23 +451,24 @@ if args.type == "batch":
 # Interactive selection
 # Pick one query at a time until user chooses to stop
 if args.type == "interactive":
-
-    # Create run path for single run
-    user_run_count = 1
-    while True:
-        run_path = Path(__file__).parent.parent/"runs"/"user_run_{}".format(user_run_count)
-        if run_path.is_file():
-            user_run_count += 1
-        else:
-            break
-
-    run_path = Path(__file__).parent.parent/"runs"/"user_run_{}".format(user_run_count)
-    run_path.parent.mkdir(parents=True, exist_ok=True)  
-
     # Load document metadata to match doc_id with title and URL
     metadata = load_document_metadata()
 
     while True:
+
+        # Create run path for single run
+        user_run_count = 1
+        while True:
+            run_path = Path(__file__).parent.parent/"runs"/"user_query_{}".format(user_run_count)
+            if run_path.is_file():
+                user_run_count += 1
+            else:
+                break
+
+        run_path = Path(__file__).parent.parent/"runs"/"user_query_{}".format(user_run_count)
+        run_path.parent.mkdir(parents=True, exist_ok=True)  
+
+
         query = input("Enter a query (ex main campus location) or stop to end: ").lower()
 
         if query == "stop":

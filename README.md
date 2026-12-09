@@ -23,7 +23,7 @@ BM25 is run with k1 and b values as parameters, which are both non-negative floa
 
 Query Likelihood is run with the parameter mu, which is a non-negative integer value. For example, 'python search.py --model ql --mu (mu) --type (type)'.
 
-Once the search file is run, it stores the result as a run file under the 'runs/' folder. For a batch search, a tag corresponding to the model and model parameters used seperated by underscores, such as 'bm25_1.2_0.75', is given as the name of the run file. Interactive searches are saved as 'user_query_#', wher '#' represents a number starting at 1. If user query run files are deleted, the new run will fill in the first empty slot found.
+Once the search file is run, it stores the result as a run file under the 'runs/' folder. For a batch search, a tag corresponding to the model and model parameters used seperated by underscores, such as 'bm25_1.2_0.75', is given as the name of the run file. Interactive searches are saved as 'user_query_#', wher '#' represents a number starting at 1. Each user query is saved on a seperate file. If user query run files are deleted, the new run will fill in the first empty slot found.
 
 ### 1.3. Evaluate
 The evaluate file runs over a given run file, evaluating each topic within that file across 5 metrics: Precision at 10, Mean Average Precision at 100, normative Discounted Cumulative Gain, Mean Recipricol Rank, and Judged at 10. These metrics are each calculated per query as well as averaged across all queries in a run file. 
