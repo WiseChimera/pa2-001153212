@@ -316,6 +316,7 @@ parser.add_argument("--model", type=str, help="Ranking Model")
 parser.add_argument("--k1", type=float, help="k1 value")
 parser.add_argument("--b", type=float, help="b value")
 parser.add_argument("--mu", type=int, help="mu value")
+parser.add_argument("--type", type=str, help="Interactive or batch")
 args = parser.parse_args()
 
 # Collect user input for model and parameters if not provided in command line
@@ -370,15 +371,26 @@ elif args.model == "ql":
     run_path = Path(__file__).parent.parent/"runs"/"{}_{}".format(args.model, args.mu)
     run_path.parent.mkdir(parents=True, exist_ok=True)            
 
+# Check if run type is included
+if not args.type:
+    while(True):
+        try:
+            args.type = input("Enter run type (Interactive or Batch): ").lower
+            if not ((args.type == "interactive") or (args.type == "batch")):
+                print("Invalid model")
+                continue
+            else:
+                break
+        except ValueError:
+            print("Invalud input")
+
 # Clear existing run with this exact tag
 run_path.write_text("", encoding="utf-8")
-
-run_type = input("Interactive or batch run: ").lower()
 
 # Batch
 # Run model on all queries
 # Format each 
-if run_type == "batch":
+if args.type == "batch":
     if args.model == "tf-idf":
         for query in queries: 
             query_id, query_tokens = query
@@ -404,7 +416,7 @@ if run_type == "batch":
 
 # Interactive selection
 # Pick one query at a time until user chooses to stop
-if run_type == "interactive":
+if args.type == "interactive":
     while True:
         query = input("Enter a query (ex 1, 5, 11, stop to end): ").lower()
 
