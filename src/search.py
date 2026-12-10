@@ -42,18 +42,16 @@ def dump_queries(queries):
 def dump_scores(query_id, ranked_results, tag, run_path):
     rank = 1
     for doc_id, score in ranked_results:
-        record = {"qid": query_id, "doc_id": doc_id, "rank": rank, "score": score, "tag": tag}
         with run_path.open("a", encoding="utf-8") as run_file:
-            run_file.write(json.dumps(record, ensure_ascii=False) + "\n")
+            run_file.write(f"{query_id} Q0 {doc_id} {rank} {score} {tag}\n")
         rank += 1
 
 # Dump user queries into run file
 def dump_user_scores(ranked_results_with_metadata, query_terms, run_path):
     rank = 1
     for doc_id, score, title, URL in ranked_results_with_metadata:
-        record = {"rank": rank, "doc_id": doc_id, "score": score, "title": title, "URL": URL, "query-term snippet": query_terms}
         with run_path.open("a", encoding="utf-8") as run_file:
-            run_file.write(json.dumps(record, ensure_ascii=False) + "\n")
+            run_file.write(f"{rank} {doc_id} {score} {title} {URL} {query_terms}\n")
         rank += 1
 
 # Look up corpus to match doc_id with title and URL
