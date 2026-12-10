@@ -435,14 +435,14 @@ if args.type == "batch":
             query_id, query_tokens = query
             scores = bm25(query_tokens, args.k1, args.b)
             ranked_results = sorted(scores.items(), key=lambda x: x[1], reverse=True)
-            dump_scores(query_id, ranked_results[:100], "{}".format(args.model), run_path)
+            dump_scores(query_id, ranked_results[:100], "{}_{}_{}".format(args.model, args.k1, args.b), run_path)
 
     elif args.model == "ql":
         for query in queries: 
             query_id, query_tokens = query
             scores = ql(query_tokens, args.mu)
             ranked_results = sorted(scores.items(), key=lambda x: x[1], reverse=True)
-            dump_scores(query_id, ranked_results[:100], "{}".format(args.model), run_path)
+            dump_scores(query_id, ranked_results[:100], "{}_{}".format(args.model, args.mu), run_path)
 
     print("run complete")
 
