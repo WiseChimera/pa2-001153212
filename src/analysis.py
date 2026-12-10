@@ -33,17 +33,17 @@ def load_qrels_test_file():
     return qrels
 
 def load_run_file(tag):
-    run_path = Path(__file__).parent.parent/"runs"/"{}".format(tag)
-    run_path.parent.mkdir(parents=True, exist_ok=True)
-
+    run_path = Path(__file__).parent.parent / "runs" / tag
     run = {}
     with run_path.open("r", encoding="utf-8") as run_file:
         for line in run_file:
-            record = json.loads(line)
-            qid = record["qid"]
+            parts = line.strip().split()
+            if not parts:
+                continue
+            qid, _, doc_id, rank, score, run_tag = parts
             if qid not in run:
                 run[qid] = []
-            run[qid].append(record)
+            run[qid].append({"doc_id": doc_id, "rank": int(rank), "score": float(score), "run_tag": run_tag,})
     return run
 
 def load_heaps_file():
@@ -108,6 +108,37 @@ def Q1b():
     return
 
 # Q2. Parameter tuning
+# set up for retrieving values from eval.json
+def load_eval_records(qrels_filter=None):
+    records = []
+    if not eval_path.exists():
+        return records
+    decoder = json.JSONDecoder()
+    text = eval_path.read_text(encoding="utf-8")
+    pos = 0
+    while pos < len(text):
+        while pos < len(text) and text[pos].isspace():
+            pos += 1
+        if pos >= len(text):
+            break
+        obj, pos = decoder.raw_decode(text, pos)
+        qrels_val = obj.get("qrels", obj.get("qrels_file"))
+        if qrels_filter is None or qrels_val == qrels_filter:
+            records.append(obj)
+    return records
+
+def parse_avg_metrics(record):
+    metrics = {}
+    avg_list = record.get("average_metrics", record.get("avg_metrics", []))
+    for entry in avg_list:
+        if ":" in entry:
+            name, val = entry.split(":", 1)
+            clean_name = name.replace("Average ", "").strip()
+            try:
+                metrics[clean_name] = float(val.strip())
+            except ValueError:
+                pass
+    return metrics
 # Q2.a How sensitive are BM25 (k1, b) and query likelihood (μ) to their parameters on the train topics?
 # Q2.b How much of the gain from tuning survives on the test topics, and why?
 def Q2a():
@@ -246,6 +277,27 @@ def Q2b():
     plt.grid(True)
 
     plt.show()
+
+    records = load_eval_records(qrels_filter="train")
+
+    latest_by_tag = {}
+    for rec in records:
+        tag = rec.get("tag", rec.get("run_tag"))
+        if tag and (tag.startswith("bm25_") or tag.startswith("ql_")):
+            latest_by_tag[tag] = rec
+
+    print(f"\n{'Model':<20} {'P@10':<12} {'MAP@100':<12} {'nDCG@10':<12} {'MRR':<12} {'Judged@10':<12}")
+    for tag in sorted(latest_by_tag.keys()):
+        m = parse_avg_metrics(latest_by_tag[tag])
+        print(
+            f"{tag:<20} "
+            f"{m.get('P@10', 0.0):<12.3f} "
+            f"{m.get('MAP@100', 0.0):<12.3f} "
+            f"{m.get('nDCG@10', 0.0):<12.3f} "
+            f"{m.get('MRR', 0.0):<12.3f} "
+            f"{m.get('Judged@10', 0.0):<12.3f}"
+        )
+
 
 # Q3. Model comparison
 # Precision@k
@@ -403,7 +455,7 @@ def avg_mrr(run, qrels):
 
 # Q3.a How do TF-IDF, BM25, and query likelihood compare on the test topics, on P@10, MAP, nDCG@10, and MRR?
 def Q3a():
-    models = ["tf-idf", "bm25_1.6_0.75", "ql_1000"]
+    models = ["tf-idf", "bm25_1.0_0.75", "ql_1000"]
     qrels = load_qrels_test_file()
     # calculate & print metrics for each model over the qrels test 
     print(f"{'Model':<20} {'P@10':<12} {'MAP@100':<12} {'nDCG@10':<12} {'MRR':<12}")
@@ -419,7 +471,7 @@ def Q3a():
 
 # Q3.b Which differences are statistically significant, and how many queries account for each average difference?
 def Q3b():
-    models = ["tf-idf", "bm25_1.6_0.75", "ql_1000"]
+    models = ["tf-idf", "bm25_1.0_0.75", "ql_1000"]
     qrels = load_qrels_test_file()
     # calculate & print metrics for each model over the qrels test for specific queries
     for qid in qrels:
@@ -455,7 +507,7 @@ def avg_judged_at_10(run, qrels):
 
 # Q4.a What fraction of each model's top 10 was ever judged?
 def Q4a():
-    models = ["tf-idf", "bm25_1.6_0.75", "ql_1000"]
+    models = ["tf-idf", "bm25_1.0_0.75", "ql_500"]
     qrels = load_qrels_test_file()
     print(f"{'Model':<20} {'Judged@10':<12}")
 
@@ -466,9 +518,9 @@ def Q4a():
     return
 
 # Q4.b What do you find when you judge 10 unjudged pages yourself, and what does that mean for your Q3 conclusions?
-# Gets first 10 unjudged documents in bm25_1.2_0.75, over qrels test
+# Gets first 10 unjudged documents in bm25_1.0_0.75, over qrels test
 def Q4b():
-    tag = "bm25_1.2_0.75"
+    tag = "bm25_1.0_0.75"
 
     run = load_run_file(tag)
     qrels = load_qrels_test_file()
@@ -488,7 +540,7 @@ def Q4b():
 # Q5. Failure analysis
 # Q5.a Which test queries fail worst, and why — diagnosed with evidence from your own system, specifically to each query?
 def Q5a():
-    models = ["tf-idf", "bm25_1.2_0.75", "ql_2000"]
+    models = ["tf-idf", "bm25_1.0_0.75", "ql_500"]
     qrels = load_qrels_test_file()
     # finds top 3 worst topics for the 3 models
     for tag in models:
@@ -507,7 +559,7 @@ def Q5a():
 def Q5b():
     return
 
-"""
+
 ## --Running Q1a--
 print("Running Q1a")
 Q1a()
@@ -515,7 +567,6 @@ Q1a()
 ## --Running Q1b--
 print("Running Q1b")
 Q1b()
-
 
 ## --Running Q2a--
 print("Running Q2a")
@@ -525,7 +576,6 @@ Q2a()
 ## --Running Q2b--
 print("Running Q2b")
 Q2b()
-"""
 
 ## --Running Q3a--
 print("Running Q3a")
@@ -550,4 +600,3 @@ Q5a()
 ## --Running Q5b--
 print("Running Q5b")
 Q5b()
-
