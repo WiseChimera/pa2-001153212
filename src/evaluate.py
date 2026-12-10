@@ -29,11 +29,10 @@ def load_run_file(tag):
     run = {}
     with run_path.open("r", encoding="utf-8") as run_file:
         for line in run_file:
-            record = json.loads(line)
-            qid = record["qid"]
+            qid, _, doc_id, rank, score, run_tag = line.strip().split()
             if qid not in run:
                 run[qid] = []
-            run[qid].append(record)
+            run[qid].append({"doc_id": doc_id, "rank": int(rank), "score": float(score), "run_tag": run_tag})
     return run
 
 # Read qrels train file
