@@ -26,27 +26,27 @@ The b value found is just above the typical range for English. From the other ev
 ### Q2.a How sensitive are BM25 (k1, b) and query likelihood (μ) to their parameters on the train topics?
 
 BM25:
-In order to find the optimal values for k1 and b for BM25, a range of values were tested with k1 values between 0.8 and 1.6 incremented by 0.2, and b values between 0.25 and 1.25 incremented by 0.25. All combinations of these values were tested, with the best model having a k1 of 1.6 and b of 0.75. Although these parameters give the highest nDCG@10 value, it is not particularly high compared to other values tested, indicating a broader plateau of values. Along with this, values appear to increase as k1 increases, meaning that a more optimal value may exist beyond the range of values tested.
-![alt text](image-1.png)
+In order to find the optimal values for k1 and b for BM25, a range of values were tested with k1 values between 0.8 and 1.6 incremented by 0.2, and b values between 0.25 and 1.25 incremented by 0.25. All combinations of these values were tested, with the best model having a k1 of 1.4 and b of 0.75. Although these parameters give the highest nDCG@10 value, it is not particularly high compared to other values tested, indicating a broader plateau of values. 
+![alt text](image-10.png)
 
 Default: (k1: 1.2, b: 0.75)
-    Train: 0.453
-    Test:  0.406
-Tuned: (k1: 1.6, b: 0.75)
-    Train: 0.458
-    Test:  0.408
+    Train: 0.709
+    Test:  
+Tuned: (k1: 1.4, b: 0.75)
+    Train: 0.714
+    Test:  
 
 QL:
-Different mu values had a much more promient effect on nDCG@10 for Query Likelihood. Mu values between 1000 and 3000 were tested with increments of 500, and the most optimal value found was mu of 1000. The optimum at this point indicates a sharp peak in the train optimum, where values strictly decrease as mu values increase.
+Different mu values had a much more promient effect on nDCG@10 for Query Likelihood. Mu values between 500 and 3500 were tested with increments of 500, and the most optimal value found was mu of 500. The optimum at this point indicates a sharp peak in the train optimum, where values rapidly fall as mu increases.
 
-![alt text](image-2.png)
+![alt text](image-1.png)
 
 Default:
     Train: 0.698
-    Test:  0.748
+    Test:  
 Tuned:
-    Train: 0.745
-    Test:  0.729
+    Train: 0.754
+    Test:  
 
 ### Q2.b How much of the gain from tuning survives on the test topics, and why?
 

@@ -561,42 +561,42 @@ def Q5b():
 
 
 ## --Running Q1a--
-print("Running Q1a")
-Q1a()
+print("--------Running Q1a--------")
+#Q1a()
 
 ## --Running Q1b--
-print("Running Q1b")
-Q1b()
+print("--------Running Q1b--------")
+#Q1b()
 
 ## --Running Q2a--
-print("Running Q2a")
-Q2a()
+print("--------Running Q2a--------")
+#Q2a()
 
 
 ## --Running Q2b--
-print("Running Q2b")
-Q2b()
+print("--------Running Q2b--------")
+#Q2b()
 
 ## --Running Q3a--
-print("Running Q3a")
+print("--------Running Q3a--------")
 Q3a()
 
 ## --Running Q3b--
-print("Running Q3b")
+print("--------Running Q3b--------")
 Q3b()
 
 ## --Running Q4a--
-print("Running Q4a")
+print("--------Running Q4a--------")
 Q4a()
 
 ## --Running Q4b--
-print("Running Q4b")
+print("--------Running Q4b--------")
 Q4b()
 
 ## --Running Q2a--
-print("Running Q5a")
+print("--------Running Q5a--------")
 Q5a()
 
 ## --Running Q5b--
-print("Running Q5b")
+print("--------Running Q5b--------")
 Q5b()
