@@ -110,22 +110,13 @@ def Q1b():
 # Q2. Parameter tuning
 # set up for retrieving values from eval.json
 def load_eval_records(qrels_filter=None):
-    records = []
     if not eval_path.exists():
+        return []
+    with eval_path.open("r", encoding="utf-8") as f:
+        records = json.load(f)
+    if qrels_filter is None:
         return records
-    decoder = json.JSONDecoder()
-    text = eval_path.read_text(encoding="utf-8")
-    pos = 0
-    while pos < len(text):
-        while pos < len(text) and text[pos].isspace():
-            pos += 1
-        if pos >= len(text):
-            break
-        obj, pos = decoder.raw_decode(text, pos)
-        qrels_val = obj.get("qrels", obj.get("qrels_file"))
-        if qrels_filter is None or qrels_val == qrels_filter:
-            records.append(obj)
-    return records
+    return [record for record in records if record.get("qrels", record.get("qrels_file")) == qrels_filter]
 
 def parse_avg_metrics(record):
     metrics = {}
@@ -143,18 +134,7 @@ def parse_avg_metrics(record):
 # Q2.b How much of the gain from tuning survives on the test topics, and why?
 def Q2a():
     # BM25
-    evaluations = []
-    decoder = json.JSONDecoder()
-    with open(eval_path, "r", encoding="utf-8") as f:
-        text = f.read()
-    pos = 0
-    while pos < len(text):
-        while pos < len(text) and text[pos].isspace():
-            pos += 1
-        if pos >= len(text):
-            break
-        obj, pos = decoder.raw_decode(text, pos)
-        evaluations.append(obj)
+    evaluations = load_eval_records("train")
 
     heatmap_data = {}
     for result in evaluations:
@@ -168,16 +148,11 @@ def Q2a():
 
         heatmap_data[(b, k1)] = ndcg
 
-    k1_values = sorted(
-    set(k1 for _, k1 in heatmap_data.keys()))
+    k1_values = sorted(set(k1 for _, k1 in heatmap_data.keys()))
 
-    b_values = sorted(
-        set(b for b, _ in heatmap_data.keys())
-    )
+    b_values = sorted(set(b for b, _ in heatmap_data.keys()))
 
-    matrix = np.zeros(
-        (len(b_values), len(k1_values))
-    )
+    matrix = np.zeros((len(b_values), len(k1_values)))
 
     for i, b in enumerate(b_values):
         for j, k1 in enumerate(k1_values):
@@ -185,58 +160,28 @@ def Q2a():
 
     plt.figure(figsize=(8, 5))
 
-    plt.imshow(
-        matrix,
-        origin="lower",
-        aspect="auto",
-        cmap="viridis"
-    )
+    plt.imshow(matrix,origin="lower", aspect="auto", cmap="viridis")
 
     plt.colorbar(label="Average nDCG@10")
 
-    plt.xticks(
-        range(len(k1_values)),
-        k1_values
-    )
+    plt.xticks(range(len(k1_values)), k1_values)
 
-    plt.yticks(
-        range(len(b_values)),
-        b_values
-    )
+    plt.yticks(range(len(b_values)), b_values)
 
     # Add nDCG value to each cell
     for i in range(len(b_values)):
         for j in range(len(k1_values)):
 
-            plt.text(
-                j,                  # x-position
-                i,                  # y-position
-                f"{matrix[i, j]:.3f}",
-                ha="center",
-                va="center",
-                color="white"
-            )
+            plt.text(j, i, f"{matrix[i, j]:.3f}", ha="center", va="center", color="white")
 
     plt.xlabel("k1")
     plt.ylabel("b")
     plt.title("BM25 Parameter Sensitivity on Train Topics")
-
     plt.show()
 
-def Q2b():
-    evaluations = []
-    decoder = json.JSONDecoder()
-    with open(eval_path, "r", encoding="utf-8") as f:
-        text = f.read()
-    pos = 0
-    while pos < len(text):
-        while pos < len(text) and text[pos].isspace():
-            pos += 1
-        if pos >= len(text):
-            break
-        obj, pos = decoder.raw_decode(text, pos)
-        evaluations.append(obj)
-
+    # QL
+    evaluations = load_eval_records("train")
+    
     mu_values = []
     ndcg_values = []
 
@@ -249,16 +194,12 @@ def Q2b():
 
         mu = int(tag.split("_")[1])
 
-        ndcg = float(
-            result["average_metrics"][2]
-            .split(": ")[1]
-        )
+        ndcg = float(result["average_metrics"][2].split(": ")[1])
 
         mu_values.append(mu)
         ndcg_values.append(ndcg)
 
-        pairs = sorted(
-        zip(mu_values, ndcg_values))
+    pairs = sorted(zip(mu_values, ndcg_values))
 
     mu_values = [x[0] for x in pairs]
     ndcg_values = [x[1] for x in pairs]
@@ -269,15 +210,13 @@ def Q2b():
 
     for mu, ndcg in zip(mu_values, ndcg_values):
         plt.text(mu, ndcg, f"{ndcg:.3f}", ha="center", va="bottom")
-
     plt.xlabel("μ")
     plt.ylabel("Average nDCG@10")
     plt.title("Query Likelihood Sensitivity on Train Topics")
-
     plt.grid(True)
-
     plt.show()
 
+def Q2b():
     records = load_eval_records(qrels_filter="train")
 
     latest_by_tag = {}
@@ -562,20 +501,20 @@ def Q5b():
 
 ## --Running Q1a--
 print("--------Running Q1a--------")
-#Q1a()
+Q1a()
 
 ## --Running Q1b--
 print("--------Running Q1b--------")
-#Q1b()
+Q1b()
 
 ## --Running Q2a--
 print("--------Running Q2a--------")
-#Q2a()
+Q2a()
 
 
 ## --Running Q2b--
 print("--------Running Q2b--------")
-#Q2b()
+Q2b()
 
 ## --Running Q3a--
 print("--------Running Q3a--------")
