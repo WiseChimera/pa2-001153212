@@ -31,11 +31,11 @@ In order to find the optimal values for k1 and b for BM25, a range of values wer
 ![alt text](image-10.png)
 
 Default: (k1: 1.2, b: 0.75)
-    Train: 0.709
-    Test:  
+    Train: 0.709  |
+    Test: 0.750
 Tuned: (k1: 1.4, b: 0.75)
-    Train: 0.714
-    Test:  
+    Train: 0.714  |
+    Test:  0.750
 
 QL:
 Different mu values had a much more promient effect on nDCG@10 for Query Likelihood. Mu values between 500 and 3500 were tested with increments of 500, and the most optimal value found was mu of 500. The optimum at this point indicates a sharp peak in the train optimum, where values rapidly fall as mu increases.
@@ -43,19 +43,19 @@ Different mu values had a much more promient effect on nDCG@10 for Query Likelih
 ![alt text](image-1.png)
 
 Default:
-    Train: 0.698
-    Test:  
+    Train: 0.698  |
+    Test: 0.729
 Tuned:
-    Train: 0.754
-    Test:  
+    Train: 0.754  |
+    Test: 0.773
 
 ### Q2.b How much of the gain from tuning survives on the test topics, and why?
 
 BM25:
-For the test dataset, both the default and tuned  models decreased by about the same amount. This indicates that the model generally performed worse on the test set than on the train set. Although the tuned model still performs slightly better than the default parameters, the gap in nDCG@10 scores closed slightly between datasets.
+On the test dataset, both the default and tuned models took on the same average value for nDCG@10. Although both models performed significantly better on the test set than the train set, all of the gain from the tuned model was lost. 
 
 QL:
-Between both models, tuned fell with the test set while the default value rose significantly. This difference indicates that the tuned value for mu was overfitted to the train data, as it did not maintain effectiveness when switching to the test set.
+Similar to BM25, both the default and tuned models increased their nDCG@10 scores on the test set. Unlike BM25, however, most of the gain from the tuned model on the train set survived the switch to the test set. Despite this, around 20% of the gain was lost in the switch, with the difference shifting from 0.56 to 0.44.
 
 ## Q3. Model comparison
 
