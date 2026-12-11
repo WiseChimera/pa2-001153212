@@ -65,8 +65,17 @@ Using the tuned parameters found in Q2, each model is plotted for each of the fo
 
 ### Q3.b Which differences are statistically significant, and how many queries account for each average difference?
 
+![alt text](image-8.png)
+
 ![alt text](image-9.png)
 
+![alt text](image-11.png)
+
+### BM25 vs TF-IDF
+At the lower extreme, t43 only has 2 documents in the qrels test file rated as relevant. Both models placed ksu-1322 in first, but TF-IDF ranked the other relevant document, ksu-1320, at second while BM25 ranked it 19th. At the higher extreme, ksu-0010, BM25 ranked all three qrels relevant documents in the top 10, with the most relevant document ranking number 1, while TF-IDF had the first qrels relevant document in 7th while the most relevant is rank 17.
+
+### BM25 vs QL
+For BM25 vs QL, the lower extreme was for query t06, which had only one document rated as relevant in qrels. BM25 ranked that document second while QL ranked it first. In the higher extreme, query t40 has 3 seperate documents rated as highly relevant and 2 more rated as somewhat relevant. BM25 ranked all 3 highly relevant documents in the top 10, while QL ranked the first highly relevant document in 14th. BM25 also had the 2 somewhat relevant documents in the top 20, and while QL ranked one of those documents at number 6, the other was at rank 73.
 
 ## Q4. Pool bias
 

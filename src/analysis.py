@@ -410,11 +410,101 @@ def Q3a():
     return
 
 # Q3.b Which differences are statistically significant, and how many queries account for each average difference?
-def Q3b():
-    alpha = 0.5
-    t, p = ttest_rel(bm25_ap, tfidf_ap)
+def get_metric_scores(records, metric_name, tag):
+    for record in records:
+        if record["tag"] == tag:
+            scores = {}
+            for qid, metrics in record["per_query_metrics"].items():
+                for metric in metrics:
+                    if metric.startswith(metric_name + ":"):
+                        scores[qid] = float(metric.split(": ")[1])
+                        break
+            return scores
+    return {}
 
-     
+def Q3b():
+
+    test_records = load_eval_records("test")
+    bm25_ndcg = get_metric_scores(test_records,"nDCG@10", "bm25_1.4_0.75")
+    tf_idf_ndcg = get_metric_scores(test_records, "nDCG@10", "tf-idf")
+    ql_ndcg = get_metric_scores(test_records, "nDCG@10", "ql_500")
+
+    common_queries = sorted(set(bm25_ndcg.keys()) & set(tf_idf_ndcg.keys()) & set(ql_ndcg.keys()))
+
+    bm25_scores = [bm25_ndcg[qid] for qid in common_queries]
+    tfidf_scores = [tf_idf_ndcg[qid] for qid in common_queries]
+    ql_scores = [ql_ndcg[qid] for qid in common_queries]
+
+    _, p_bm25_tfidf = ttest_rel(bm25_scores, tfidf_scores)
+    _, p_bm25_ql = ttest_rel(bm25_scores, ql_scores)
+
+    # BM25 vs TF-IDF
+    bm25_tfidf_diff = [(qid, bm25_ndcg[qid] - tf_idf_ndcg[qid]) for qid in common_queries]
+    bm25_tfidf_diff.sort(key=lambda x: x[1])
+
+    # BM25 vs QL
+    bm25_ql_diff = [(qid, bm25_ndcg[qid] - ql_ndcg[qid]) for qid in common_queries]
+    bm25_ql_diff.sort(key=lambda x: x[1])
+
+    # Report metrics
+    print("BM25 vs TF-IDF p-value:", p_bm25_tfidf)
+    print("BM25 vs QL p-value:", p_bm25_ql)
+
+    print("Worst for BM25 vs TF-IDF:", bm25_tfidf_diff[0])
+    print("Best for BM25 vs TF-IDF:", bm25_tfidf_diff[-1])
+
+    print("Worst for BM25 vs QL:", bm25_ql_diff[0])
+    print("Best for BM25 vs QL :", bm25_ql_diff[-1])
+
+    # Plot BM25 vs TF-IDF
+    queries = [qid for qid, diff in bm25_tfidf_diff]
+    differences = [diff for qid, diff in bm25_tfidf_diff]
+
+    plt.figure(figsize=(10, 5))
+    plt.bar(range(len(differences)), differences)
+
+    plt.axhline(0, color="black", linestyle="--")
+
+    plt.xticks(
+        range(len(queries)),
+        queries,
+        rotation=45
+    )
+
+    plt.ylabel("BM25 nDCG@10 - TF-IDF nDCG@10")
+    plt.xlabel("Queries (sorted by difference)")
+    plt.title("Per-query nDCG@10 Difference: BM25 vs TF-IDF")
+
+    plt.bar(range(len(differences)), differences)
+    plt.scatter([0, len(differences)-1], [differences[0], differences[-1]], color="red",zorder=5)
+
+    plt.tight_layout()
+    plt.show()
+
+    # Plot BM25 vs QL
+    queries = [qid for qid, diff in bm25_ql_diff]
+    differences = [diff for qid, diff in bm25_ql_diff]
+
+    plt.figure(figsize=(10, 5))
+    plt.bar(range(len(differences)), differences)
+
+    plt.axhline(0, color="black", linestyle="--")
+
+    plt.xticks(
+        range(len(queries)),
+        queries,
+        rotation=45
+    )
+
+    plt.ylabel("BM25 nDCG@10 - QL nDCG@10")
+    plt.xlabel("Queries (sorted by difference)")
+    plt.title("Per-query nDCG@10 Difference: BM25 vs Query Likelihood")
+
+    plt.bar(range(len(differences)), differences)
+    plt.scatter([0, len(differences)-1], [differences[0], differences[-1]], color="red",zorder=5)
+
+    plt.tight_layout()
+    plt.show()
 
 # Q4. Pool bias
 # What percent of top 10 documents have a judgement rating
