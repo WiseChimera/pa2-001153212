@@ -106,8 +106,49 @@ When looking at the conclusions from Q3, the lack of relevant documents found in
 
 ### Q5.a Which test queries fail worst, and why — diagnosed with evidence from your own system, specifically to each query?
 
+The best model across the test topics was the tuned Query Likelihood model with a mu of 500. For this model, the three worst topics by nDCG@10 are t40, t02, and t42.
+
+#### t40:
+
+The first query is given as:
+
+{"qid": "t40", "query": "who is the president of Kennesaw State", "description": "A visitor wants to know who the current university president is."}
+
+Top 5 results:
+
 ![alt text](image-6.png)
+
+The top result is a page about the KSU Alumni Association 2026-2027 officers. It mentions important query terms such as 'president' and 'Kennesaw States' many times, explaining why this document was ranked high while not addressing the actualy information need of the query.
+
+#### t02:
+
+The next query is given as:
+
+{"qid": "t02", "query": "on campus housing options", "description": "A prospective student wants to compare the residence halls and living options on campus."}
+
+Top 5 results:
+
+![alt text](image-7.png)
+
+The top result is an update page listing new features of Kennesaw States, with new on-campus housing making up a large portion of the page. Although the page mentions on-campus housing, which is what the query itself says, it does not address the information need presented in the description.
+
+#### t42:
+
+The last query is given as:
+
+{"qid": "t42", "query": "Holocaust museum", "description": "A visitor wants to know about the Museum of History and Holocaust Education."}
+
+Top 5 results:
+
+![alt text](image-13.png)
+
+The top result is a page titled Georgia Journeys: Legacies of World War 2. Although this page appears to contain the information requested by the query, the site is locked behind an account login, and cannot be verified further without a sign in.
+
 
 ### Q5.b Implement one fix. What does it gain on the queries it targets, and what does it cost elsewhere?
 
-[placeholder]
+The fix implemented was to put a higher emphasis on the title of the page. When the fix is implemented on QL with a mu of 500, the results are the following:
+
+![alt text](image-14.png)
+
+As can be seen, on average, the nDCG@10 of the lowest 3 topics increased after implementing the fix. Despite the gain on topics t02 and t42, topic t40, the lowest performing topic before the fix, actually performed worse after the fix.

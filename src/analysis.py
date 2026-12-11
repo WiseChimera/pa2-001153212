@@ -605,6 +605,41 @@ def Q5b():
             diffs.append(diff)
             print(f"  QID: {qid} | {before:.3f} -> {after:.3f} ({diff:+.3f})")
         print(f"  Mean delta (3 worst QIDs): {sum(diffs) / len(diffs):+.3f}")
+
+
+
+    records = load_eval_records()
+
+    baseline = next(
+        record for record in records
+        if record["tag"] == "ql_500"
+    )
+
+    fixed = next(
+        record for record in records
+        if record["tag"] == "ql_500_tb0.5"
+    )
+
+    rows = []
+
+    for qid in sorted(baseline["per_query_metrics"]):
+        before = baseline["per_query_metrics"][qid]["nDCG@10"]
+        after = fixed["per_query_metrics"][qid]["nDCG@10"]
+
+        rows.append((qid, before, after))
+
+    print("\nResults for bm25_1.4_0.75 vs bm25_1.4_0.75_tb0.5:\n")
+
+    print(f"{'QID':<6} {'Before':<8} {'After':<8} {'Delta':<8}")
+    print("-" * 35)
+
+    for qid in sorted(baseline["per_query_metrics"]):
+        before = baseline["per_query_metrics"][qid]["nDCG@10"]
+        after = fixed["per_query_metrics"][qid]["nDCG@10"]
+        delta = after - before
+
+        print(f"{qid:<6} {before:<8.3f} {after:<8.3f} {delta:+.3f}")
+    
     return
 
 
@@ -643,8 +678,8 @@ print("--------Running Q4b--------")
 
 ## --Running Q2a--
 print("--------Running Q5a--------")
-Q5a()
+#Q5a()
 
 ## --Running Q5b--
 print("--------Running Q5b--------")
-#Q5b()
+Q5b()
