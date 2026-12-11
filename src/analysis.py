@@ -639,11 +639,11 @@ print("--------Running Q4a--------")
 
 ## --Running Q4b--
 print("--------Running Q4b--------")
-Q4b()
+#Q4b()
 
 ## --Running Q2a--
 print("--------Running Q5a--------")
-#Q5a()
+Q5a()
 
 ## --Running Q5b--
 print("--------Running Q5b--------")

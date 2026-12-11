@@ -99,6 +99,8 @@ When rating each unjudged documents on a scale of 0-2, these are the results:
 
 For queries t02 and t06, none of the top unjudged documents had any relevance to the information need of the query. Because of this, each of them was rated 0. For t10 on the other hand, each of the unjudged documents had some relevance to the information need depicted in the query. Each of them mentioned information related to international students such as orientation dates or graduate certificates available to international students. Despite this, none of them specifically mentioned admissions for international students, so they are all rated as somewhat relevant.
 
+When looking at the conclusions from Q3, the lack of relevant documents found in the top unjudged documents by TF-IDF follow with the relatively poor performance of TF-IDF when compared to BM25
+
 
 ## Q5. Failure analysis
 
