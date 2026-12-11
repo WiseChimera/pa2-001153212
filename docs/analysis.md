@@ -60,16 +60,13 @@ Between both models, tuned fell with the test set while the default value rose s
 
 ### Q3.a How do TF-IDF, BM25, and query likelihood compare on the test topics, on P@10, MAP, nDCG@10, and MRR?
 
-Using the tuned parameters found in Q2, each model is plotted for each of the four metrics. TF-IDF used the lnc.ltc model, BM25 used a k1 value of 1.6 and b of 0.75, and QL used a mu value of 1000. Across every metric, QL performs better than TF-IDF and BM25, while TF-IDF is in second place.
-![alt text](image-8.png)
+Using the tuned parameters found in Q2, each model is plotted for each of the four metrics. TF-IDF used the lnc.ltc model, BM25 used a k1 value of 1.4 and b of 0.75, and QL used a mu value of 500. The results are shown in the table below
+![alt text](image-2.png)
 
 ### Q3.b Which differences are statistically significant, and how many queries account for each average difference?
 
 ![alt text](image-9.png)
 
-The most polarized query in the test set in terms of nDCG@10 is query t06, where tf-idf and bm25 have a score of 0, while ql has a score of 1. 
-
-The most similar Scores appear in query t28, where tf-idf scores 0.964 while bm25 and ql got 1.
 
 ## Q4. Pool bias
 

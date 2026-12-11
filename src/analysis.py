@@ -3,6 +3,7 @@ import math
 from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
+from scipy.stats import ttest_rel
 
 # Create paths
 stats_path = Path(__file__).parent.parent/"artifacts"/"index_stats.json"
@@ -410,16 +411,10 @@ def Q3a():
 
 # Q3.b Which differences are statistically significant, and how many queries account for each average difference?
 def Q3b():
-    models = ["tf-idf", "bm25_1.4_0.75", "ql_500"]
-    qrels = load_qrels_test_file()
-    # calculate & print metrics for each model over the qrels test for specific queries
-    for qid in qrels:
-        print()
-        print(f"{'Model':<20} {'qid':<12} {'nDCG@10':<12}")
-        for tag in models:
-            run = load_run_file(tag)
-            ndcg = ndcg_at_10(run, qrels, qid)
-            print(f"{tag:<20} "f"{qid:<12} "f"{ndcg:<12.3f}")
+    alpha = 0.5
+    t, p = ttest_rel(bm25_ap, tfidf_ap)
+
+     
 
 # Q4. Pool bias
 # What percent of top 10 documents have a judgement rating
@@ -526,24 +521,24 @@ def Q5b():
 
 ## --Running Q1a--
 print("--------Running Q1a--------")
-Q1a()
+#Q1a()
 
 ## --Running Q1b--
 print("--------Running Q1b--------")
-Q1b()
+#Q1b()
 
 ## --Running Q2a--
 print("--------Running Q2a--------")
-Q2a()
+#Q2a()
 
 
 ## --Running Q2b--
 print("--------Running Q2b--------")
-Q2b()
+#Q2b()
 
 ## --Running Q3a--
 print("--------Running Q3a--------")
-Q3a()
+#Q3a()
 
 ## --Running Q3b--
 print("--------Running Q3b--------")
@@ -551,16 +546,16 @@ Q3b()
 
 ## --Running Q4a--
 print("--------Running Q4a--------")
-Q4a()
+#Q4a()
 
 ## --Running Q4b--
 print("--------Running Q4b--------")
-Q4b()
+#Q4b()
 
 ## --Running Q2a--
 print("--------Running Q5a--------")
-Q5a()
+#Q5a()
 
 ## --Running Q5b--
 print("--------Running Q5b--------")
-Q5b()
+#Q5b()

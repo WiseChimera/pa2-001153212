@@ -113,20 +113,6 @@ def AP_at_100(run, qrels, qid):
 
     return precision_sum / total_relevant
 
-# MAP@100
-def map_at_100(run, qrels):
-    ap_scores = []
-
-    for qid in run:
-        if qid in qrels:
-            ap = AP_at_100(run, qrels, qid)
-            ap_scores.append(ap)
-
-    if not ap_scores:
-        return 0.0
-
-    return sum(ap_scores) / len(ap_scores)
-
 # DCG@10
 def DCG_at_10(run, qrels, qid):
     dcg = 0
@@ -205,14 +191,18 @@ def avg_p_at_10(run, qrels):
     return sum(p_scores) / len(p_scores)
 
 # MAP top 100
-def avg_map_at_100(run, qrels):
-    map_scores = []
+def map_at_100(run, qrels):
+    ap_scores = []
+
     for qid in run:
-        if qid not in qrels:
-            continue
-        map = map_at_100(run, qrels)
-        map_scores.append(map)
-    return sum(map_scores) / len(map_scores)
+        if qid in qrels:
+            ap = AP_at_100(run, qrels, qid)
+            ap_scores.append(ap)
+
+    if not ap_scores:
+        return 0.0
+
+    return sum(ap_scores) / len(ap_scores)
 
 # nDCG@10
 def avg_ndcg_at_10(run, qrels):
@@ -289,7 +279,7 @@ for qid in run:
         continue
     per_query_metrics[qid] = []
     per_query_metrics[qid].append("P@10: " + str(p_at_10(run, qrels, qid)))
-    per_query_metrics[qid].append("MAP@100: " + str(map_at_100(run, qrels)))
+    per_query_metrics[qid].append("AP@100: " + str(AP_at_100(run, qrels, qid)))
     per_query_metrics[qid].append("nDCG@10: " + str(ndcg_at_10(run, qrels, qid)))
     per_query_metrics[qid].append("MRR: " + str(mrr(run, qrels, qid)))
     per_query_metrics[qid].append("Judged@10: " + str(judged_at_10(run, qrels, qid)))
@@ -297,7 +287,7 @@ for qid in run:
 # Find average_metrics
 avg_metrics = []
 avg_metrics.append("Average P@10: " + str(avg_p_at_10(run, qrels)))
-avg_metrics.append("Average MAP@100: " + str(avg_map_at_100(run, qrels)))
+avg_metrics.append("Average MAP@100: " + str(map_at_100(run, qrels)))
 avg_metrics.append("Average nDCG@10: " + str(avg_ndcg_at_10(run, qrels)))
 avg_metrics.append("Average MRR: " + str(avg_mrr(run, qrels)))
 avg_metrics.append("Average Judged@10: " + str(avg_judged_at_10(run, qrels)))
