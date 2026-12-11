@@ -394,7 +394,7 @@ def avg_mrr(run, qrels):
 
 # Q3.a How do TF-IDF, BM25, and query likelihood compare on the test topics, on P@10, MAP, nDCG@10, and MRR?
 def Q3a():
-    models = ["tf-idf", "bm25_1.0_0.75", "ql_1000"]
+    models = ["tf-idf", "bm25_1.4_0.75", "ql_500"]
     qrels = load_qrels_test_file()
     # calculate & print metrics for each model over the qrels test 
     print(f"{'Model':<20} {'P@10':<12} {'MAP@100':<12} {'nDCG@10':<12} {'MRR':<12}")
@@ -410,7 +410,7 @@ def Q3a():
 
 # Q3.b Which differences are statistically significant, and how many queries account for each average difference?
 def Q3b():
-    models = ["tf-idf", "bm25_1.0_0.75", "ql_1000"]
+    models = ["tf-idf", "bm25_1.4_0.75", "ql_500"]
     qrels = load_qrels_test_file()
     # calculate & print metrics for each model over the qrels test for specific queries
     for qid in qrels:
@@ -446,7 +446,7 @@ def avg_judged_at_10(run, qrels):
 
 # Q4.a What fraction of each model's top 10 was ever judged?
 def Q4a():
-    models = ["tf-idf", "bm25_1.0_0.75", "ql_500"]
+    models = ["tf-idf", "bm25_1.4_0.75", "ql_500"]
     qrels = load_qrels_test_file()
     print(f"{'Model':<20} {'Judged@10':<12}")
 
@@ -457,9 +457,9 @@ def Q4a():
     return
 
 # Q4.b What do you find when you judge 10 unjudged pages yourself, and what does that mean for your Q3 conclusions?
-# Gets first 10 unjudged documents in bm25_1.0_0.75, over qrels test
+# Gets first 10 unjudged documents in bm25_1.4_0.75, over qrels test
 def Q4b():
-    tag = "bm25_1.0_0.75"
+    tag = "bm25_1.4_0.75"
 
     run = load_run_file(tag)
     qrels = load_qrels_test_file()
@@ -479,7 +479,7 @@ def Q4b():
 # Q5. Failure analysis
 # Q5.a Which test queries fail worst, and why — diagnosed with evidence from your own system, specifically to each query?
 def Q5a():
-    models = ["tf-idf", "bm25_1.0_0.75", "ql_500"]
+    models = ["tf-idf", "bm25_1.4_0.75", "ql_500"]
     qrels = load_qrels_test_file()
     # finds top 3 worst topics for the 3 models
     for tag in models:
@@ -496,6 +496,31 @@ def Q5a():
 
 # Q5.b Implement one fix. What does it gain on the queries it targets, and what does it cost elsewhere?
 def Q5b():
+    runs_qids = {"tf-idf_tb0.5": ["t06", "t42", "t41"], 
+                 "bm25_1.4_0.75_tb0.5": ["t29", "t02", "t42"],
+                 "ql_500_tb0.5": ["t40", "t02", "t42"],}
+
+    qrels = load_qrels_test_file()
+
+    for tag, qids in runs_qids.items():
+        run = load_run_file(tag)
+        print(f"\nResults for {tag}:")
+        for qid in qids:
+            score = ndcg_at_10(run, qrels, qid)
+            print(f"QID: {qid} | nDCG@10: {score:.3f}")
+
+    comparisons = {"tf-idf": [("t06", 0.000, 0.301), ("t42", 0.000, 0.637), ("t41", 0.046, 0.449)],
+                   "bm25_1.4_0.75": [("t29", 0.452, 0.382), ("t02", 0.473, 0.952), ("t42", 0.561, 0.809)],
+                   "ql_500": [("t40", 0.257, 0.191), ("t02", 0.514, 0.983), ("t42", 0.534, 0.711)],}
+
+    for model, rows in comparisons.items():
+        print(f"\nComparison for {model} vs {model}_tb0.5:")
+        diffs = []
+        for qid, before, after in rows:
+            diff = after - before
+            diffs.append(diff)
+            print(f"  QID: {qid} | {before:.3f} -> {after:.3f} ({diff:+.3f})")
+        print(f"  Mean delta (3 worst QIDs): {sum(diffs) / len(diffs):+.3f}")
     return
 
 
