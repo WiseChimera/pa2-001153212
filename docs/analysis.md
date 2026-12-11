@@ -81,12 +81,19 @@ For BM25 vs QL, the lower extreme was for query t06, which had only one document
 
 ### Q4.a What fraction of each model's top 10 was ever judged?
 
-![alt text](image-4.png)
+![alt text](image-12.png)
+
+For each of the models, the average amount of the top 10 that were judged in the qrels file was relatively high. Since the judgements were based on a BM25 baseline, it would follow that the BM25 ranking model has a higher portion of its top 10 doucments judged due to the similar rating process, which is shown in the table. On the other hand, the judgements are most unfair to TF-IDF due to its lower portion of top ranked documents that received a relevance score.
 
 ### Q4.b What do you find when you judge 10 unjudged pages yourself, and what does that mean for your Q3 conclusions?
 
+For TF-IDF the top 10 unjudged documents are:
+![alt text](image-4.png)
+
+When rating each unjudged documents on a scale of 0-2, these are the results.
 ![alt text](image-5.png)
-![alt text](image-7.png)
+For queries t02 and t06, none of the top unjudged documents had any relevance to the information need of the query. Because of this, each of them was rated 0. For t10 on the other hand, each of the unjudged documents had some relevance to the information need depicted in the query. Each of them mentioned information related to international students such as orientation dates or graduate certificates available to international students. Despite this, none of them specifically mentioned admissions for international students, so they are all rated as somewhat relevant.
+
 
 ## Q5. Failure analysis
 

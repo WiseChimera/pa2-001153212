@@ -542,9 +542,8 @@ def Q4a():
     return
 
 # Q4.b What do you find when you judge 10 unjudged pages yourself, and what does that mean for your Q3 conclusions?
-# Gets first 10 unjudged documents in bm25_1.4_0.75, over qrels test
 def Q4b():
-    tag = "bm25_1.4_0.75"
+    tag = "tf-idf"
 
     run = load_run_file(tag)
     qrels = load_qrels_test_file()
@@ -632,7 +631,7 @@ print("--------Running Q3a--------")
 
 ## --Running Q3b--
 print("--------Running Q3b--------")
-Q3b()
+#Q3b()
 
 ## --Running Q4a--
 print("--------Running Q4a--------")
@@ -640,7 +639,7 @@ print("--------Running Q4a--------")
 
 ## --Running Q4b--
 print("--------Running Q4b--------")
-#Q4b()
+Q4b()
 
 ## --Running Q2a--
 print("--------Running Q5a--------")
