@@ -15,6 +15,8 @@ from collections import Counter
 import argparse
 import time
 
+DEFAULT_TITLE_BOOST = 0.5
+
 # Paths to access data
 topics_path = Path(__file__).parent.parent/"data"/"topics.jsonl"
 topics_path.parent.mkdir(parents=True, exist_ok=True)
@@ -334,6 +336,33 @@ def ql(query_tokens, mu):
 
     return scores
 
+def load_title_tokens():
+    title_tokens = {}
+    with corpus_path.open("r", encoding="utf-8") as corpus_file:
+        for line in corpus_file:
+            if not line.strip():
+                continue
+            doc = json.loads(line)
+            title = doc.get("title", "")
+            title_tokens[doc["doc_id"]] = Counter(process_user_query(title))
+    return title_tokens
+
+
+def apply_title_boost(scores, query_tokens, title_tokens_map, boost):
+    if boost <= 0.0:
+        return scores
+    q_counts = Counter(query_tokens)
+    for doc_id in list(scores.keys()):
+        doc_title_counts = title_tokens_map.get(doc_id)
+        if not doc_title_counts:
+            continue
+        bonus = 0.0
+        for term, qtf in q_counts.items():
+            hits = doc_title_counts.get(term, 0)
+            if hits > 0:
+                bonus += boost * qtf * (1.0 + math.log1p(hits))
+        scores[doc_id] += bonus
+    return scores
 
 # Running rankers
 
@@ -348,7 +377,40 @@ parser.add_argument("--k1", type=float, help="k1 value")
 parser.add_argument("--b", type=float, help="b value")
 parser.add_argument("--mu", type=int, help="mu value")
 parser.add_argument("--type", type=str, help="Interactive or batch")
+parser.add_argument("--title-boost", type=float, help="Title boost weight (0 to disable)")
+parser.add_argument("--no-title-boost", action="store_true", help="Disable title boosting without prompting")
+parser.add_argument("--use-title-boost", action="store_true", help="Enable title boosting")
 args = parser.parse_args()
+
+# Q5- title boost
+if args.no_title_boost:
+    args.title_boost = 0.0
+elif args.title_boost is None:
+    if args.use_title_boost:
+        args.title_boost = DEFAULT_TITLE_BOOST
+    else:
+        while True:
+            choice = input("Enable title boost? (y/n): ").strip().lower()
+            if choice in ("n", "no"):
+                args.title_boost = 0.0
+                break
+            if choice in ("y", "yes"):
+                raw = input(f"Title boost weight [default {DEFAULT_TITLE_BOOST}]: ").strip()
+                if raw == "":
+                    args.title_boost = DEFAULT_TITLE_BOOST
+                    break
+                try:
+                    val = float(raw)
+                    if val < 0:
+                        print("Weight must be >= 0")
+                        continue
+                    args.title_boost = val
+                    break
+                except ValueError:
+                    print("Invalid input")
+            print("Invalid input")
+tb_suffix = f"_tb{args.title_boost}" if args.title_boost > 0 else ""
+title_tokens_map = load_title_tokens() if args.title_boost > 0 else {}
 
 # Collect user input for model and parameters if not provided in command line
 if not args.model:
@@ -365,7 +427,7 @@ if not args.model:
 
 if args.model == "tf-idf":
     # Create run path for single run
-    run_path = Path(__file__).parent.parent/"runs"/"{}".format(args.model)
+    run_path = Path(__file__).parent.parent/"runs"/f"{args.model}{tb_suffix}"
     run_path.parent.mkdir(parents=True, exist_ok=True)    
 
 elif args.model == "bm25":
@@ -386,7 +448,7 @@ elif args.model == "bm25":
                 print("Invalid input")
 
     # Create run path for single run
-    run_path = Path(__file__).parent.parent/"runs"/"{}_{}_{}".format(args.model, args.k1, args.b)
+    run_path = Path(__file__).parent.parent/"runs"/f"{args.model}_{args.k1}_{args.b}{tb_suffix}"
     run_path.parent.mkdir(parents=True, exist_ok=True)                
 
 elif args.model == "ql":
@@ -399,7 +461,7 @@ elif args.model == "ql":
                 print("Invalid input")
 
     # Create run path for single run
-    run_path = Path(__file__).parent.parent/"runs"/"{}_{}".format(args.model, args.mu)
+    run_path = Path(__file__).parent.parent/"runs"/f"{args.model}_{args.mu}{tb_suffix}"
     run_path.parent.mkdir(parents=True, exist_ok=True)            
 
 # Check if run type is included
@@ -424,25 +486,31 @@ if args.type == "batch":
     run_path.write_text("", encoding="utf-8")
 
     if args.model == "tf-idf":
+        tag = f"{args.model}{tb_suffix}"
         for query in queries: 
             query_id, query_tokens = query
             scores = tf_idf(query_tokens)
+            scores = apply_title_boost(scores, query_tokens, title_tokens_map, args.title_boost)
             ranked_results = sorted(scores.items(), key=lambda x: x[1], reverse=True)
-            dump_scores(query_id, ranked_results[:100], "{}".format(args.model), run_path)
+            dump_scores(query_id, ranked_results[:100], tag, run_path)
 
     elif args.model == "bm25":
+        tag = f"{args.model}_{args.k1}_{args.b}{tb_suffix}"
         for query in queries: 
             query_id, query_tokens = query
             scores = bm25(query_tokens, args.k1, args.b)
+            scores = apply_title_boost(scores, query_tokens, title_tokens_map, args.title_boost)
             ranked_results = sorted(scores.items(), key=lambda x: x[1], reverse=True)
-            dump_scores(query_id, ranked_results[:100], "{}_{}_{}".format(args.model, args.k1, args.b), run_path)
+            dump_scores(query_id, ranked_results[:100], tag, run_path)
 
     elif args.model == "ql":
+        tag = f"{args.model}_{args.mu}{tb_suffix}"
         for query in queries: 
             query_id, query_tokens = query
             scores = ql(query_tokens, args.mu)
+            scores = apply_title_boost(scores, query_tokens, title_tokens_map, args.title_boost)
             ranked_results = sorted(scores.items(), key=lambda x: x[1], reverse=True)
-            dump_scores(query_id, ranked_results[:100], "{}_{}".format(args.model, args.mu), run_path)
+            dump_scores(query_id, ranked_results[:100], tag, run_path)
 
     print("run complete")
 
@@ -478,14 +546,17 @@ if args.type == "interactive":
         
         if args.model == "tf-idf":
             scores = tf_idf(query_terms)
+            scores = apply_title_boost(scores, query_terms, title_tokens_map, args.title_boost)
             ranked_results = sorted(scores.items(), key=lambda x: x[1], reverse=True)
                         
         if args.model == "bm25":
             scores = bm25(query_terms, args.k1, args.b)
+            scores = apply_title_boost(scores, query_terms, title_tokens_map, args.title_boost)
             ranked_results = sorted(scores.items(), key=lambda x: x[1], reverse=True)
 
         if args.model == "ql":
             scores = ql(query_terms, args.mu)
+            scores = apply_title_boost(scores, query_terms, title_tokens_map, args.title_boost)
             ranked_results = sorted(scores.items(), key=lambda x: x[1], reverse=True)
 
         ranked_results_with_metadata = []

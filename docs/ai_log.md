@@ -32,4 +32,4 @@ Use:
 Asking for ideas on fixes to implement for Q5b
 
 Solution:
-"Title boosting" - "Relevant terms appearing in titles aren't given extra importance"
+"Title boosting" - "Relevant terms appearing in titles aren't given extra importance", also generated the equation: bonus += boost * qtf * (1.0 + log(hits)) used in search.py for adding bonus onto the score

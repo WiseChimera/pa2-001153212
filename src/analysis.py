@@ -3,6 +3,7 @@ import math
 from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
+from scipy.stats import ttest_rel
 
 # Create paths
 stats_path = Path(__file__).parent.parent/"artifacts"/"index_stats.json"
@@ -394,7 +395,7 @@ def avg_mrr(run, qrels):
 
 # Q3.a How do TF-IDF, BM25, and query likelihood compare on the test topics, on P@10, MAP, nDCG@10, and MRR?
 def Q3a():
-    models = ["tf-idf", "bm25_1.0_0.75", "ql_1000"]
+    models = ["tf-idf", "bm25_1.4_0.75", "ql_500"]
     qrels = load_qrels_test_file()
     # calculate & print metrics for each model over the qrels test 
     print(f"{'Model':<20} {'P@10':<12} {'MAP@100':<12} {'nDCG@10':<12} {'MRR':<12}")
@@ -409,17 +410,101 @@ def Q3a():
     return
 
 # Q3.b Which differences are statistically significant, and how many queries account for each average difference?
+def get_metric_scores(records, metric_name, tag):
+    for record in records:
+        if record["tag"] == tag:
+            scores = {}
+            for qid, metrics in record["per_query_metrics"].items():
+                for metric in metrics:
+                    if metric.startswith(metric_name + ":"):
+                        scores[qid] = float(metric.split(": ")[1])
+                        break
+            return scores
+    return {}
+
 def Q3b():
-    models = ["tf-idf", "bm25_1.0_0.75", "ql_1000"]
-    qrels = load_qrels_test_file()
-    # calculate & print metrics for each model over the qrels test for specific queries
-    for qid in qrels:
-        print()
-        print(f"{'Model':<20} {'qid':<12} {'nDCG@10':<12}")
-        for tag in models:
-            run = load_run_file(tag)
-            ndcg = ndcg_at_10(run, qrels, qid)
-            print(f"{tag:<20} "f"{qid:<12} "f"{ndcg:<12.3f}")
+
+    test_records = load_eval_records("test")
+    bm25_ndcg = get_metric_scores(test_records,"nDCG@10", "bm25_1.4_0.75")
+    tf_idf_ndcg = get_metric_scores(test_records, "nDCG@10", "tf-idf")
+    ql_ndcg = get_metric_scores(test_records, "nDCG@10", "ql_500")
+
+    common_queries = sorted(set(bm25_ndcg.keys()) & set(tf_idf_ndcg.keys()) & set(ql_ndcg.keys()))
+
+    bm25_scores = [bm25_ndcg[qid] for qid in common_queries]
+    tfidf_scores = [tf_idf_ndcg[qid] for qid in common_queries]
+    ql_scores = [ql_ndcg[qid] for qid in common_queries]
+
+    _, p_bm25_tfidf = ttest_rel(bm25_scores, tfidf_scores)
+    _, p_bm25_ql = ttest_rel(bm25_scores, ql_scores)
+
+    # BM25 vs TF-IDF
+    bm25_tfidf_diff = [(qid, bm25_ndcg[qid] - tf_idf_ndcg[qid]) for qid in common_queries]
+    bm25_tfidf_diff.sort(key=lambda x: x[1])
+
+    # BM25 vs QL
+    bm25_ql_diff = [(qid, bm25_ndcg[qid] - ql_ndcg[qid]) for qid in common_queries]
+    bm25_ql_diff.sort(key=lambda x: x[1])
+
+    # Report metrics
+    print("BM25 vs TF-IDF p-value:", p_bm25_tfidf)
+    print("BM25 vs QL p-value:", p_bm25_ql)
+
+    print("Worst for BM25 vs TF-IDF:", bm25_tfidf_diff[0])
+    print("Best for BM25 vs TF-IDF:", bm25_tfidf_diff[-1])
+
+    print("Worst for BM25 vs QL:", bm25_ql_diff[0])
+    print("Best for BM25 vs QL :", bm25_ql_diff[-1])
+
+    # Plot BM25 vs TF-IDF
+    queries = [qid for qid, diff in bm25_tfidf_diff]
+    differences = [diff for qid, diff in bm25_tfidf_diff]
+
+    plt.figure(figsize=(10, 5))
+    plt.bar(range(len(differences)), differences)
+
+    plt.axhline(0, color="black", linestyle="--")
+
+    plt.xticks(
+        range(len(queries)),
+        queries,
+        rotation=45
+    )
+
+    plt.ylabel("BM25 nDCG@10 - TF-IDF nDCG@10")
+    plt.xlabel("Queries (sorted by difference)")
+    plt.title("Per-query nDCG@10 Difference: BM25 vs TF-IDF")
+
+    plt.bar(range(len(differences)), differences)
+    plt.scatter([0, len(differences)-1], [differences[0], differences[-1]], color="red",zorder=5)
+
+    plt.tight_layout()
+    plt.show()
+
+    # Plot BM25 vs QL
+    queries = [qid for qid, diff in bm25_ql_diff]
+    differences = [diff for qid, diff in bm25_ql_diff]
+
+    plt.figure(figsize=(10, 5))
+    plt.bar(range(len(differences)), differences)
+
+    plt.axhline(0, color="black", linestyle="--")
+
+    plt.xticks(
+        range(len(queries)),
+        queries,
+        rotation=45
+    )
+
+    plt.ylabel("BM25 nDCG@10 - QL nDCG@10")
+    plt.xlabel("Queries (sorted by difference)")
+    plt.title("Per-query nDCG@10 Difference: BM25 vs Query Likelihood")
+
+    plt.bar(range(len(differences)), differences)
+    plt.scatter([0, len(differences)-1], [differences[0], differences[-1]], color="red",zorder=5)
+
+    plt.tight_layout()
+    plt.show()
 
 # Q4. Pool bias
 # What percent of top 10 documents have a judgement rating
@@ -446,7 +531,7 @@ def avg_judged_at_10(run, qrels):
 
 # Q4.a What fraction of each model's top 10 was ever judged?
 def Q4a():
-    models = ["tf-idf", "bm25_1.0_0.75", "ql_500"]
+    models = ["tf-idf", "bm25_1.4_0.75", "ql_500"]
     qrels = load_qrels_test_file()
     print(f"{'Model':<20} {'Judged@10':<12}")
 
@@ -457,9 +542,8 @@ def Q4a():
     return
 
 # Q4.b What do you find when you judge 10 unjudged pages yourself, and what does that mean for your Q3 conclusions?
-# Gets first 10 unjudged documents in bm25_1.0_0.75, over qrels test
 def Q4b():
-    tag = "bm25_1.0_0.75"
+    tag = "tf-idf"
 
     run = load_run_file(tag)
     qrels = load_qrels_test_file()
@@ -479,7 +563,7 @@ def Q4b():
 # Q5. Failure analysis
 # Q5.a Which test queries fail worst, and why — diagnosed with evidence from your own system, specifically to each query?
 def Q5a():
-    models = ["tf-idf", "bm25_1.0_0.75", "ql_500"]
+    models = ["tf-idf", "bm25_1.4_0.75", "ql_500"]
     qrels = load_qrels_test_file()
     # finds top 3 worst topics for the 3 models
     for tag in models:
@@ -496,45 +580,105 @@ def Q5a():
 
 # Q5.b Implement one fix. What does it gain on the queries it targets, and what does it cost elsewhere?
 def Q5b():
+    runs_qids = {"tf-idf_tb0.5": ["t06", "t42", "t41"], 
+                 "bm25_1.4_0.75_tb0.5": ["t29", "t02", "t42"],
+                 "ql_500_tb0.5": ["t40", "t02", "t42"],}
+
+    qrels = load_qrels_test_file()
+
+    for tag, qids in runs_qids.items():
+        run = load_run_file(tag)
+        print(f"\nResults for {tag}:")
+        for qid in qids:
+            score = ndcg_at_10(run, qrels, qid)
+            print(f"QID: {qid} | nDCG@10: {score:.3f}")
+
+    comparisons = {"tf-idf": [("t06", 0.000, 0.301), ("t42", 0.000, 0.637), ("t41", 0.046, 0.449)],
+                   "bm25_1.4_0.75": [("t29", 0.452, 0.382), ("t02", 0.473, 0.952), ("t42", 0.561, 0.809)],
+                   "ql_500": [("t40", 0.257, 0.191), ("t02", 0.514, 0.983), ("t42", 0.534, 0.711)],}
+
+    for model, rows in comparisons.items():
+        print(f"\nComparison for {model} vs {model}_tb0.5:")
+        diffs = []
+        for qid, before, after in rows:
+            diff = after - before
+            diffs.append(diff)
+            print(f"  QID: {qid} | {before:.3f} -> {after:.3f} ({diff:+.3f})")
+        print(f"  Mean delta (3 worst QIDs): {sum(diffs) / len(diffs):+.3f}")
+
+
+
+    records = load_eval_records()
+
+    baseline = next(
+        record for record in records
+        if record["tag"] == "ql_500"
+    )
+
+    fixed = next(
+        record for record in records
+        if record["tag"] == "ql_500_tb0.5"
+    )
+
+    rows = []
+
+    for qid in sorted(baseline["per_query_metrics"]):
+        before = baseline["per_query_metrics"][qid]["nDCG@10"]
+        after = fixed["per_query_metrics"][qid]["nDCG@10"]
+
+        rows.append((qid, before, after))
+
+    print("\nResults for bm25_1.4_0.75 vs bm25_1.4_0.75_tb0.5:\n")
+
+    print(f"{'QID':<6} {'Before':<8} {'After':<8} {'Delta':<8}")
+    print("-" * 35)
+
+    for qid in sorted(baseline["per_query_metrics"]):
+        before = baseline["per_query_metrics"][qid]["nDCG@10"]
+        after = fixed["per_query_metrics"][qid]["nDCG@10"]
+        delta = after - before
+
+        print(f"{qid:<6} {before:<8.3f} {after:<8.3f} {delta:+.3f}")
+    
     return
 
 
 ## --Running Q1a--
 print("--------Running Q1a--------")
-Q1a()
+#Q1a()
 
 ## --Running Q1b--
 print("--------Running Q1b--------")
-Q1b()
+#Q1b()
 
 ## --Running Q2a--
 print("--------Running Q2a--------")
-Q2a()
+#Q2a()
 
 
 ## --Running Q2b--
 print("--------Running Q2b--------")
-Q2b()
+#Q2b()
 
 ## --Running Q3a--
 print("--------Running Q3a--------")
-Q3a()
+#Q3a()
 
 ## --Running Q3b--
 print("--------Running Q3b--------")
-Q3b()
+#Q3b()
 
 ## --Running Q4a--
 print("--------Running Q4a--------")
-Q4a()
+#Q4a()
 
 ## --Running Q4b--
 print("--------Running Q4b--------")
-Q4b()
+#Q4b()
 
 ## --Running Q2a--
 print("--------Running Q5a--------")
-Q5a()
+#Q5a()
 
 ## --Running Q5b--
 print("--------Running Q5b--------")
