@@ -27,6 +27,7 @@ The b value found is just above the typical range for English. From the other ev
 
 BM25:
 In order to find the optimal values for k1 and b for BM25, a range of values were tested with k1 values between 0.8 and 1.6 incremented by 0.2, and b values between 0.25 and 1.25 incremented by 0.25. All combinations of these values were tested, with the best model having a k1 of 1.4 and b of 0.75. Although these parameters give the highest nDCG@10 value, it is not particularly high compared to other values tested, indicating a broader plateau of values. 
+
 ![alt text](image-10.png)
 
 Default: (k1: 1.2, b: 0.75)
@@ -61,6 +62,7 @@ Between both models, tuned fell with the test set while the default value rose s
 ### Q3.a How do TF-IDF, BM25, and query likelihood compare on the test topics, on P@10, MAP, nDCG@10, and MRR?
 
 Using the tuned parameters found in Q2, each model is plotted for each of the four metrics. TF-IDF used the lnc.ltc model, BM25 used a k1 value of 1.4 and b of 0.75, and QL used a mu value of 500. The results are shown in the table below
+
 ![alt text](image-2.png)
 
 ### Q3.b Which differences are statistically significant, and how many queries account for each average difference?
@@ -88,10 +90,13 @@ For each of the models, the average amount of the top 10 that were judged in the
 ### Q4.b What do you find when you judge 10 unjudged pages yourself, and what does that mean for your Q3 conclusions?
 
 For TF-IDF the top 10 unjudged documents are:
+
 ![alt text](image-4.png)
 
-When rating each unjudged documents on a scale of 0-2, these are the results.
+When rating each unjudged documents on a scale of 0-2, these are the results:
+
 ![alt text](image-5.png)
+
 For queries t02 and t06, none of the top unjudged documents had any relevance to the information need of the query. Because of this, each of them was rated 0. For t10 on the other hand, each of the unjudged documents had some relevance to the information need depicted in the query. Each of them mentioned information related to international students such as orientation dates or graduate certificates available to international students. Despite this, none of them specifically mentioned admissions for international students, so they are all rated as somewhat relevant.
 
 
